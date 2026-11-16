@@ -1,0 +1,11 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+*.db
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+coverage/
+# Do not ignore .kiro/ — competition development artifacts live there.
