@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
+﻿import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -36,7 +36,7 @@ describe('T01 audit log (HTTP transport)', () => {
   after(async () => {
     await host.close();
     ws.close();
-    rmSync(auditDir, { recursive: true, force: true });
+    rmSync(auditDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it('records join, whoami, refused calls and bad bearer tokens with actor ids and no secrets', async () => {
@@ -86,7 +86,7 @@ describe('T01 audit log (stdio, one process per launch)', () => {
 
   after(() => {
     ws.close();
-    rmSync(auditDir, { recursive: true, force: true });
+    rmSync(auditDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it('writes each stdio process pid to the audit file for its own calls', async () => {

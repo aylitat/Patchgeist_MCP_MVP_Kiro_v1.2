@@ -43,7 +43,7 @@ export function createPatchgeistServer(identity: IdentityService, options: Patch
       inputSchema: z
         .object({
           invite_code: z.string().min(10).max(200),
-          mode: z.literal('new'),
+          mode: z.enum(['new', 'takeover']),
           display_name: z.string().min(1).max(64),
           client_label: z.string().max(64).optional(),
         })
@@ -54,6 +54,7 @@ export function createPatchgeistServer(identity: IdentityService, options: Patch
       guard(audit, transport, 'workspace.join', () => {
         const joined = identity.join({
           inviteCode: args.invite_code,
+          mode: args.mode,
           displayName: args.display_name,
           clientLabel: args.client_label,
         });
@@ -65,6 +66,21 @@ export function createPatchgeistServer(identity: IdentityService, options: Patch
             role: joined.role,
             session_capability: joined.sessionCapability,
             session_expires_at: joined.sessionExpiresAt,
+            ...(joined.handoffIssues !== undefined
+              ? {
+                  handoff: {
+                    issues: joined.handoffIssues.map((issue) => ({
+                      issue_id: issue.issueId,
+                      title: issue.title,
+                      goal: issue.goal,
+                      acceptance: issue.acceptance,
+                      status: issue.status,
+                      from_actor_id: issue.fromActorId,
+                      assignment_version: issue.assignmentVersion,
+                    })),
+                  },
+                }
+              : {}),
           }),
           subject: { actorId: joined.actorId, appSessionId: joined.appSessionId },
         };

@@ -6,6 +6,10 @@ import { digestToken, generateCapability, generateInviteCode } from './tokens.js
 
 const DEFAULT_INVITE_TTL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_TAKEOVER_ISSUES = 50;
+const TERMINAL_STATUSES = new Set(['done', 'cancelled']);
+
+export type JoinMode = 'new' | 'takeover';
 
 export interface IdentityServiceOptions {
   readonly now?: () => Date;
@@ -20,8 +24,21 @@ export interface RoleSummary {
 
 export interface JoinInput {
   readonly inviteCode: string;
+  /** Must equal the mode the invitation was issued for. Defaults to `new`. */
+  readonly mode?: JoinMode;
   readonly displayName: string;
   readonly clientLabel?: string | undefined;
+}
+
+/** Minimal handoff packet for one issue moved to the joining Actor. */
+export interface HandoffIssue {
+  readonly issueId: string;
+  readonly title: string;
+  readonly goal: string;
+  readonly acceptance: string;
+  readonly status: string;
+  readonly fromActorId: string;
+  readonly assignmentVersion: number;
 }
 
 export interface JoinResult {
@@ -31,6 +48,8 @@ export interface JoinResult {
   readonly role: RoleSummary;
   readonly sessionCapability: string;
   readonly sessionExpiresAt: string;
+  /** Present only for `takeover` joins. */
+  readonly handoffIssues?: readonly HandoffIssue[];
 }
 
 export interface ResolvedActor {
@@ -46,6 +65,8 @@ interface InvitationRow {
   project_id: string;
   role_id: string;
   mode: string;
+  issue_scope: string | null;
+  from_actor_id: string | null;
   expires_at: string;
   used_at: string | null;
 }
@@ -63,11 +84,21 @@ interface SessionRow {
   role_profile: string;
 }
 
+interface IssueRow {
+  id: string;
+  project_id: string;
+  title: string;
+  goal: string;
+  acceptance: string;
+  status: string;
+  owner_actor_id: string;
+  assignment_version: number;
+}
+
 /**
- * Identity core for T01: project and role administration, one-time invitations,
- * `new` joins that create a fresh Actor and AppSession, and capability
- * resolution. Business tools must call `resolveCapability`; nothing here reads
- * an actor id from caller input.
+ * Identity core: project and role administration, one-time invitations for
+ * `new` joins and `takeover` joins, and capability resolution. Business tools
+ * must call `resolveCapability`. Nothing here reads an actor id from caller input.
  */
 export class IdentityService {
   private readonly db: DatabaseSync;
@@ -100,8 +131,8 @@ export class IdentityService {
   }
 
   /**
-   * Creates a one-time invitation. The returned code is shown once; the
-   * database keeps only its digest.
+   * Creates a one-time invitation for a new Actor. The returned code is shown
+   * once; the database keeps only its digest.
    */
   createInvitation(options: { projectId: string; roleId: string; ttlMs?: number }): { code: string; invitationId: string; expiresAt: string } {
     this.requireRole(options.projectId, options.roleId);
@@ -118,19 +149,72 @@ export class IdentityService {
   }
 
   /**
-   * Redeems a `new` invitation. The invitation consumption (compare-and-set on
-   * `used_at IS NULL`), Actor creation, AppSession creation, and audit event
-   * are one transaction. Two concurrent redemptions of the same code cannot both
-   * succeed, and a failure rolls back the consumption.
+   * Creates a one-time invitation that lets a new Actor take over specific
+   * issues from a named predecessor. Each listed issue must currently be owned by
+   * that predecessor and must not be finished. The invitation is bound to these
+   * issue ids; it cannot move any other issue.
+   */
+  createTakeoverInvitation(options: {
+    projectId: string;
+    roleId: string;
+    fromActorId: string;
+    issueIds: readonly string[];
+    ttlMs?: number;
+  }): { code: string; invitationId: string; expiresAt: string; issueIds: string[] } {
+    const issueIds = [...new Set(options.issueIds)];
+    if (issueIds.length === 0 || issueIds.length > MAX_TAKEOVER_ISSUES) {
+      throw new DomainError('invalid_input', `A takeover invitation must name 1-${MAX_TAKEOVER_ISSUES} issues.`);
+    }
+    return withImmediateTransaction(this.db, () => {
+      this.requireRole(options.projectId, options.roleId);
+      const predecessor = this.db
+        .prepare('SELECT project_id, status FROM actors WHERE id = ?')
+        .get(options.fromActorId) as { project_id: string; status: string } | undefined;
+      if (!predecessor || predecessor.project_id !== options.projectId) {
+        throw new DomainError('not_found', 'Predecessor Actor not found in this project.');
+      }
+      for (const issueId of issueIds) {
+        const issue = this.loadIssue(issueId);
+        if (issue.project_id !== options.projectId) throw new DomainError('not_found', 'Issue not found in this project.');
+        if (issue.owner_actor_id !== options.fromActorId) {
+          throw new DomainError('invalid_owner', `Issue ${issueId} is not owned by the named predecessor.`);
+        }
+        if (TERMINAL_STATUSES.has(issue.status)) {
+          throw new DomainError('invalid_transition', `Issue ${issueId} is ${issue.status} and cannot be taken over.`);
+        }
+      }
+
+      const code = generateInviteCode();
+      const id = randomUUID();
+      const expiresAt = new Date(this.now().getTime() + (options.ttlMs ?? DEFAULT_INVITE_TTL_MS)).toISOString();
+      this.db
+        .prepare(
+          `INSERT INTO invitations (id, project_id, role_id, mode, code_hash, issue_scope, from_actor_id, created_at, expires_at)
+           VALUES (?, ?, ?, 'takeover', ?, ?, ?, ?, ?)`,
+        )
+        .run(id, options.projectId, options.roleId, digestToken(code), JSON.stringify(issueIds), options.fromActorId, this.iso(), expiresAt);
+      return { code, invitationId: id, expiresAt, issueIds };
+    });
+  }
+
+  /**
+   * Redeems an invitation. In one transaction: consume the invitation
+   * (compare-and-set on `used_at IS NULL`), create the Actor and AppSession, and,
+   * for `takeover`, move each scoped issue to the new Actor. Any failure rolls
+   * back everything, so the invitation remains unused.
    */
   join(input: JoinInput): JoinResult {
+    const mode: JoinMode = input.mode ?? 'new';
     const displayName = requireText(input.displayName, 'display name', 64);
     const clientLabel = input.clientLabel === undefined ? null : requireText(input.clientLabel, 'client label', 64);
     const codeHash = digestToken(input.inviteCode);
 
     return withImmediateTransaction(this.db, () => {
       const invitation = this.db
-        .prepare('SELECT id, project_id, role_id, mode, expires_at, used_at FROM invitations WHERE code_hash = ?')
+        .prepare(
+          `SELECT id, project_id, role_id, mode, issue_scope, from_actor_id, expires_at, used_at
+           FROM invitations WHERE code_hash = ?`,
+        )
         .get(codeHash) as InvitationRow | undefined;
       if (!invitation) {
         throw new DomainError('unauthorized', 'Invitation code is not recognised.');
@@ -141,8 +225,8 @@ export class IdentityService {
       if (invitation.expires_at <= this.iso()) {
         throw new DomainError('invite_expired', 'Invitation code has expired.');
       }
-      if (invitation.mode !== 'new') {
-        throw new DomainError('scope_denied', 'Invitation does not allow this join mode.');
+      if (invitation.mode !== mode) {
+        throw new DomainError('scope_denied', `Invitation was issued for mode ${invitation.mode}, not ${mode}.`);
       }
 
       const actorId = randomUUID();
@@ -178,9 +262,11 @@ export class IdentityService {
           invitation.project_id,
           actorId,
           'actor.joined',
-          JSON.stringify({ invitation_id: invitation.id, app_session_id: appSessionId, role_id: invitation.role_id }),
+          JSON.stringify({ invitation_id: invitation.id, app_session_id: appSessionId, role_id: invitation.role_id, mode }),
           now,
         );
+
+      const handoffIssues = mode === 'takeover' ? this.applyTakeover(invitation, actorId, now) : undefined;
 
       const role = this.loadRole(invitation.role_id);
       return {
@@ -190,6 +276,7 @@ export class IdentityService {
         role,
         sessionCapability: capability,
         sessionExpiresAt,
+        ...(handoffIssues !== undefined ? { handoffIssues } : {}),
       };
     });
   }
@@ -244,6 +331,98 @@ export class IdentityService {
     if (Number(result.changes) !== 1) {
       throw new DomainError('not_found', 'Session not found or already revoked.');
     }
+  }
+
+  /**
+   * Moves every scoped issue from the predecessor to the new Actor. Each move
+   * checks the owner, bumps `assignment_version` and `version`, and writes a
+   * handoff row, an event, and one inbox row for each of the two Actors. Runs
+   * inside the join transaction.
+   */
+  private applyTakeover(invitation: InvitationRow, newActorId: string, now: string): HandoffIssue[] {
+    const scope = JSON.parse(invitation.issue_scope ?? '[]') as string[];
+    const fromActorId = invitation.from_actor_id;
+    if (!fromActorId || scope.length === 0) {
+      throw new DomainError('scope_denied', 'Takeover invitation has no predecessor or issue scope.');
+    }
+    if (fromActorId === newActorId) {
+      throw new DomainError('scope_denied', 'An Actor cannot take over its own issues.');
+    }
+
+    const moved: HandoffIssue[] = [];
+    for (const issueId of scope) {
+      const issue = this.loadIssue(issueId);
+      if (issue.project_id !== invitation.project_id) {
+        throw new DomainError('not_found', 'Issue not found in this project.');
+      }
+      if (issue.owner_actor_id !== fromActorId) {
+        throw new DomainError('stale_assignment', `Issue ${issueId} is no longer owned by the predecessor.`);
+      }
+      if (TERMINAL_STATUSES.has(issue.status)) {
+        throw new DomainError('invalid_transition', `Issue ${issueId} is ${issue.status} and cannot be taken over.`);
+      }
+
+      const newVersion = issue.assignment_version + 1;
+      const updated = this.db
+        .prepare(
+          `UPDATE issues
+           SET owner_actor_id = ?, assignment_version = ?, version = version + 1, updated_at = ?
+           WHERE id = ? AND owner_actor_id = ? AND assignment_version = ?`,
+        )
+        .run(newActorId, newVersion, now, issueId, fromActorId, issue.assignment_version);
+      if (Number(updated.changes) !== 1) {
+        throw new DomainError('stale_assignment', `Issue ${issueId} changed while it was being taken over.`);
+      }
+
+      this.db
+        .prepare(
+          `INSERT INTO handoffs (project_id, issue_id, from_actor_id, to_actor_id, invitation_id,
+                                 old_assignment_version, new_assignment_version, reason, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'takeover', ?)`,
+        )
+        .run(invitation.project_id, issueId, fromActorId, newActorId, invitation.id, issue.assignment_version, newVersion, now);
+
+      const payload = JSON.stringify({
+        issue_id: issueId,
+        from_actor_id: fromActorId,
+        to_actor_id: newActorId,
+        old_assignment_version: issue.assignment_version,
+        new_assignment_version: newVersion,
+      });
+      const event = this.db
+        .prepare('INSERT INTO events (project_id, actor_id, type, payload, created_at) VALUES (?, ?, ?, ?, ?)')
+        .run(invitation.project_id, newActorId, 'issue.reassigned', payload, now);
+      const eventId = Number(event.lastInsertRowid);
+      for (const recipient of [fromActorId, newActorId]) {
+        this.db
+          .prepare(
+            `INSERT INTO inbox (project_id, recipient_actor_id, event_id, kind, issue_id, created_at)
+             VALUES (?, ?, ?, 'issue.reassigned', ?, ?)`,
+          )
+          .run(invitation.project_id, recipient, eventId, issueId, now);
+      }
+
+      moved.push({
+        issueId,
+        title: issue.title,
+        goal: issue.goal,
+        acceptance: issue.acceptance,
+        status: issue.status,
+        fromActorId,
+        assignmentVersion: newVersion,
+      });
+    }
+    return moved;
+  }
+
+  private loadIssue(issueId: string): IssueRow {
+    const row = this.db
+      .prepare(
+        'SELECT id, project_id, title, goal, acceptance, status, owner_actor_id, assignment_version FROM issues WHERE id = ?',
+      )
+      .get(issueId) as IssueRow | undefined;
+    if (!row) throw new DomainError('not_found', `Issue ${issueId} not found.`);
+    return row;
   }
 
   private loadRole(roleId: string): RoleSummary {

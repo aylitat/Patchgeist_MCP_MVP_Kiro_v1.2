@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+﻿import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
@@ -36,7 +36,7 @@ export function createTestWorkspace(): TestWorkspace {
     frontendRoleId,
     close() {
       db.close();
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     },
   };
 }

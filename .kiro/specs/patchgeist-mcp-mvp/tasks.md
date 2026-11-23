@@ -14,7 +14,7 @@
 ## Wave 1 · 模型与业务基础
 
 - [x] **T02 — 数据模型与迁移**（证据：docs/evidence/T02-data-model.md）：Project, Role, Actor, AppSession, Invitation, Handoff, Topic/Channel, Issue, Relation, Message, Inbox, Event, Idempotency；外键、唯一键、WAL、事务、分页、版本冲突测试。
-- [ ] **T03 — 入职、角色授权、接班**（依赖 T01/T02）：Web 管理员生成短期一次性邀请码；`join`/`whoami`；Role Profile；会话凭据校验；`takeover` 原子化重派 + 版本递增；安全/并发测试。
+- [ ] **T03 — 入职、角色授权、接班**（依赖 T01/T02；核心已完成，证据 docs/evidence/T03-takeover.md；Web 邀请入口随 T07，workspace.leave 待办）：Web 管理员生成短期一次性邀请码；`join`/`whoami`；Role Profile；会话凭据校验；`takeover` 原子化重派 + 版本递增；安全/并发测试。
 - [ ] **T04 — Issue 状态机与可靠 Inbox**（依赖 T02）：单 Owner、依赖、阻塞、提交/验收、ACK、reply-to、同步游标、幂等、重启恢复。
 - [ ] **T05 — Topic / 执行沟通**（依赖 T02/T04）：Topic 和 Issue 消息、@mentions、权限、待回复请求，原子投递 Inbox。
 
@@ -31,4 +31,5 @@
 ## 明确暂缓
 
 - Provider 路由、Token 计费、Planner AI、OpenCode Runtime、IDE 插件、Worktree、A2A、CI Merge Train、自动唤醒、移动端。
+
 

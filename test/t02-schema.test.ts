@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+﻿import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -53,7 +53,7 @@ describe('T02 data model and migrations', () => {
 
   after(() => {
     db.close();
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it('opens a file database in WAL mode with foreign keys enforced and the latest schema version', () => {
@@ -238,29 +238,33 @@ describe('T02 upgrade from schema version 1', () => {
   it('keeps identity data, existing invitations and joins when migrating v1 to the current version', () => {
     const dir = mkdtempSync(join(tmpdir(), 'patchgeist-t02-upgrade-'));
     const path = join(dir, 'v1.sqlite');
+    let v1: DatabaseSync | undefined;
+    let upgraded: DatabaseSync | undefined;
     try {
-      const v1 = new DatabaseSync(path);
+      v1 = new DatabaseSync(path);
       v1.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
       runMigrations(v1, MIGRATIONS.slice(0, 1));
-      const legacy = seed(v1);
-      const legacyActors = (v1.prepare('SELECT COUNT(*) AS n FROM actors').get() as { n: number }).n;
-      const legacyInvites = (v1.prepare('SELECT COUNT(*) AS n FROM invitations WHERE used_at IS NOT NULL').get() as { n: number }).n;
+      // Seed with version-1 columns only, written directly, because the version-1 schema has no issue_scope column.
+      const ts = '2026-11-16T00:00:00.000Z';
+      v1.prepare("INSERT INTO projects (id, name, created_at) VALUES ('p1', 'Legacy', ?)").run(ts);
+      v1.prepare("INSERT INTO roles (id, project_id, name, profile, created_at) VALUES ('r1', 'p1', 'Backend', 'profile', ?)").run(ts);
+      v1.prepare("INSERT INTO actors (id, project_id, role_id, kind, display_name, status, created_at) VALUES ('a1', 'p1', 'r1', 'agent', 'Legacy actor', 'active', ?)").run(ts);
+      v1.prepare("INSERT INTO app_sessions (id, actor_id, capability_hash, created_at, expires_at) VALUES ('s1', 'a1', 'hash-legacy', ?, '2099-01-01T00:00:00.000Z')").run(ts);
+      v1.prepare("INSERT INTO invitations (id, project_id, role_id, mode, code_hash, created_at, expires_at, used_at, used_by_actor_id) VALUES ('i1', 'p1', 'r1', 'new', 'hash-invite', ?, '2099-01-01T00:00:00.000Z', ?, 'a1')").run(ts, ts);
       v1.close();
+      v1 = undefined;
 
-      const upgraded = openDatabase(path);
-      assert.equal((upgraded.prepare('SELECT COUNT(*) AS n FROM actors').get() as { n: number }).n, legacyActors);
-      assert.equal((upgraded.prepare('SELECT COUNT(*) AS n FROM invitations WHERE used_at IS NOT NULL').get() as { n: number }).n, legacyInvites);
-      assert.equal(
-        (upgraded.prepare('SELECT permissions FROM roles WHERE id = ?').get(legacy.roleId) as { permissions: string }).permissions,
-        '[]',
-      );
-      assert.equal(
-        (upgraded.prepare('SELECT user_version AS v FROM pragma_user_version').get() as { v: number }).v,
-        MIGRATIONS.at(-1)?.version,
-      );
-      upgraded.close();
+      upgraded = openDatabase(path);
+      assert.equal((upgraded.prepare('SELECT COUNT(*) AS n FROM actors').get() as { n: number }).n, 1);
+      assert.equal((upgraded.prepare("SELECT display_name FROM actors WHERE id = 'a1'").get() as { display_name: string }).display_name, 'Legacy actor');
+      assert.equal((upgraded.prepare("SELECT used_by_actor_id FROM invitations WHERE id = 'i1'").get() as { used_by_actor_id: string }).used_by_actor_id, 'a1');
+      assert.equal((upgraded.prepare("SELECT capability_hash FROM app_sessions WHERE id = 's1'").get() as { capability_hash: string }).capability_hash, 'hash-legacy');
+      assert.equal((upgraded.prepare("SELECT permissions FROM roles WHERE id = 'r1'").get() as { permissions: string }).permissions, '[]');
+      assert.equal((upgraded.prepare('SELECT user_version AS v FROM pragma_user_version').get() as { v: number }).v, MIGRATIONS.at(-1)?.version);
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      v1?.close();
+      upgraded?.close();
+      rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
