@@ -1,8 +1,8 @@
-import { dirname, join } from 'node:path';
+﻿import { dirname, join } from 'node:path';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { FileAuditSink } from '../audit/audit-log.js';
 import { openDatabase } from '../db/database.js';
-import { IdentityService } from '../identity/identity-service.js';
+import { createServices } from '../services.js';
 import { createPatchgeistServer } from './create-server.js';
 
 /**
@@ -19,6 +19,6 @@ if (!dbPath) {
 }
 const auditPath = process.env['PATCHGEIST_AUDIT_LOG'] ?? join(dirname(dbPath), 'audit.jsonl');
 
-const identity = new IdentityService(openDatabase(dbPath));
+const services = createServices(openDatabase(dbPath));
 const audit = new FileAuditSink(auditPath);
-serveStdio(() => createPatchgeistServer(identity, { audit, transport: 'stdio' }));
+serveStdio(() => createPatchgeistServer(services, { audit, transport: 'stdio' }));

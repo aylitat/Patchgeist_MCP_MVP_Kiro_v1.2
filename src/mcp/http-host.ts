@@ -9,14 +9,15 @@ import {
 } from '@modelcontextprotocol/server';
 import { auditEntry, NO_AUDIT, type AuditSink } from '../audit/audit-log.js';
 import { DomainError } from '../identity/errors.js';
-import type { IdentityService } from '../identity/identity-service.js';
+import type { DatabaseSync } from 'node:sqlite';
+import { createServices, type Services } from '../services.js';
 import { createPatchgeistServer } from './create-server.js';
 
 export const MCP_PATH = '/mcp';
 const LOOPBACK_HOSTS = ['127.0.0.1', 'localhost'];
 
 export interface HttpHostOptions {
-  readonly identity: IdentityService;
+  readonly db: DatabaseSync;
   readonly audit?: AuditSink;
   readonly host?: string;
   readonly port?: number;
@@ -38,13 +39,13 @@ export interface RunningHttpHost {
  * 401 before the MCP handler runs.
  */
 export async function startHttpHost(options: HttpHostOptions): Promise<RunningHttpHost> {
-  const { identity } = options;
+  const services = createServices(options.db);
   const host = options.host ?? '127.0.0.1';
   const audit = options.audit ?? NO_AUDIT;
-  const handler: McpHttpHandler = createMcpHandler(() => createPatchgeistServer(identity, { audit, transport: 'http' }));
+  const handler: McpHttpHandler = createMcpHandler(() => createPatchgeistServer(services, { audit, transport: 'http' }));
 
   const server = createServer((req, res) => {
-    void handleRequest(req, res, handler, identity, audit).catch(() => {
+    void handleRequest(req, res, handler, services, audit).catch(() => {
       if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: { code: 'internal_error' } }));
     });
@@ -74,7 +75,7 @@ async function handleRequest(
   req: IncomingMessage,
   res: ServerResponse,
   handler: McpHttpHandler,
-  identity: IdentityService,
+  services: Services,
   audit: AuditSink,
 ): Promise<void> {
   const path = (req.url ?? '/').split('?')[0];
@@ -91,7 +92,7 @@ async function handleRequest(
   const originRejection = originValidationResponse(webRequest, LOOPBACK_HOSTS);
   if (originRejection) return writeWebResponse(res, originRejection);
 
-  const authInfo = verifyBearer(req, identity);
+  const authInfo = verifyBearer(req, services);
   if (authInfo === 'invalid') {
     audit.record(auditEntry('http', 'http.auth', 'error', { errorCode: 'unauthorized' }));
     res.writeHead(401, { 'content-type': 'application/json' });
@@ -103,14 +104,14 @@ async function handleRequest(
   return writeWebResponse(res, response);
 }
 
-function verifyBearer(req: IncomingMessage, identity: IdentityService): AuthInfo | 'invalid' | undefined {
+function verifyBearer(req: IncomingMessage, services: Services): AuthInfo | 'invalid' | undefined {
   const header = req.headers.authorization;
   if (header === undefined) return undefined;
   const match = /^Bearer ([A-Za-z0-9_\-.]+)$/.exec(header);
   if (!match?.[1]) return 'invalid';
   const token = match[1];
   try {
-    const actor = identity.resolveCapability(token);
+    const actor = services.identity.resolveCapability(token);
     return { token, clientId: actor.actorId, scopes: [] };
   } catch (error) {
     if (error instanceof DomainError) return 'invalid';

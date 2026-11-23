@@ -43,7 +43,7 @@ describe('T03 takeover: predecessor hands issues to a new Actor', () => {
 
   before(async () => {
     ws = createTestWorkspace();
-    host = await startHttpHost({ identity: new IdentityService(ws.db) });
+    host = await startHttpHost({ db: ws.db });
     backendRole = ws.backendRoleId;
     frontendRole = ws.frontendRoleId;
     const invite = ws.admin.createInvitation({ projectId: ws.projectId, roleId: backendRole });

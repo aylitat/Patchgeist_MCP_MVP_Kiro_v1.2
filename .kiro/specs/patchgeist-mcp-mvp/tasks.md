@@ -20,7 +20,7 @@
 
 ## Wave 2 · MCP + Web
 
-- [ ] **T06 — 官方 MCP Server**（依赖 T03–T05）：暴露文档定义的 Tool，按真正经过验证的 Actor 执行；在两个实际 MCP 会话上做独立角色、权限、历史隔离测试。
+- [x] **T06 — 官方 MCP Server**（依赖 T03–T05；13 个工具，证据 docs/evidence/T06-mcp-tools.md；issue.reassign 与 workspace.leave 未做，IDE 实测属 T08）：暴露文档定义的 Tool，按真正经过验证的 Actor 执行；在两个实际 MCP 会话上做独立角色、权限、历史隔离测试。
 - [ ] **T07 — 简洁人类 Web UI**（依赖 T03–T05）：Role/Actor、新建邀请、Issue/Topic/Inbox、Handoff、审核；无模拟 IDE、无需嵌入聊天窗口。
 
 ## Wave 3 · 端到端与参赛
@@ -31,6 +31,7 @@
 ## 明确暂缓
 
 - Provider 路由、Token 计费、Planner AI、OpenCode Runtime、IDE 插件、Worktree、A2A、CI Merge Train、自动唤醒、移动端。
+
 
 
 

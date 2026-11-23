@@ -30,7 +30,7 @@ describe('T01 audit log (HTTP transport)', () => {
     ws = createTestWorkspace();
     auditDir = mkdtempSync(join(tmpdir(), 'patchgeist-audit-'));
     auditPath = join(auditDir, 'audit.jsonl');
-    host = await startHttpHost({ identity: new IdentityService(ws.db), audit: new FileAuditSink(auditPath) });
+    host = await startHttpHost({ db: ws.db, audit: new FileAuditSink(auditPath) });
   });
 
   after(async () => {

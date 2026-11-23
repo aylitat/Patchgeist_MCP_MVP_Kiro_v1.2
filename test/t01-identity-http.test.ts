@@ -1,4 +1,4 @@
-import { writeFileSync, mkdirSync } from 'node:fs';
+﻿import { writeFileSync, mkdirSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -37,7 +37,7 @@ describe('T01 identity isolation over Streamable HTTP (real MCP SDK client)', ()
 
   before(async () => {
     ws = createTestWorkspace();
-    host = await startHttpHost({ identity: new IdentityService(ws.db) });
+    host = await startHttpHost({ db: ws.db });
   });
 
   after(async () => {
@@ -49,7 +49,10 @@ describe('T01 identity isolation over Streamable HTTP (real MCP SDK client)', ()
   it('advertises workspace.join and workspace.whoami with strict input schemas', async () => {
     const client = await connect('schema-probe');
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map((tool) => tool.name).sort(), ['workspace.join', 'workspace.whoami']);
+    assert.deepEqual(tools.map((tool) => tool.name).sort(), [
+      'inbox.ack', 'issue.add_dependency', 'issue.create', 'issue.get', 'issue.reply', 'issue.update',
+      'topic.create', 'topic.get', 'topic.reply', 'workspace.join', 'workspace.members', 'workspace.sync', 'workspace.whoami',
+    ]);
     for (const tool of tools) {
       assert.equal(tool.inputSchema.additionalProperties, false, `${tool.name} must reject unknown fields`);
     }
