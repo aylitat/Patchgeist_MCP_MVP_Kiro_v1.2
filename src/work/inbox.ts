@@ -1,8 +1,9 @@
-import type { DatabaseSync } from 'node:sqlite';
+﻿import type { DatabaseSync } from 'node:sqlite';
 import { withImmediateTransaction } from '../db/database.js';
 import { clampLimit, parseCursor, toPage, type Page } from '../db/pagination.js';
 import { DomainError } from '../identity/errors.js';
 import { ACTIVE_STATUSES } from './issue-service.js';
+import { pendingResponseRows, type MessageRecord } from './message-service.js';
 
 export const MAX_ACK_BATCH = 100;
 const OWNED_ISSUE_LIMIT = 100;
@@ -21,6 +22,8 @@ export interface SyncResult {
   readonly ownedIssues: readonly { id: string; title: string; status: string; assignmentVersion: number; version: number }[];
   /** Unacknowledged inbox items after the cursor. Reading them does not ACK them. */
   readonly inbox: Page<InboxItem>;
+  /** Messages that asked this Actor to respond and have no reply from them yet. Reading does not answer them. */
+  readonly pendingResponses: readonly MessageRecord[];
 }
 
 interface InboxRow {
@@ -84,6 +87,7 @@ export function syncActor(
       version: row.version,
     })),
     inbox: toPage(items, limit),
+    pendingResponses: pendingResponseRows(db, actorId),
   };
 }
 

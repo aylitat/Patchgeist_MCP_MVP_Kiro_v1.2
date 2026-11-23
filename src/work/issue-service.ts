@@ -1,9 +1,9 @@
-﻿import { createHash, randomUUID } from 'node:crypto';
+﻿import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { withImmediateTransaction } from '../db/database.js';
 import { updateWithExpectedVersion } from '../db/versioning.js';
 import { DomainError } from '../identity/errors.js';
 import { assertExecutionRight } from './assignment.js';
+import { runIdempotent } from './idempotency.js';
 
 export const ACTIVE_STATUSES = ['open', 'in_progress', 'blocked', 'review'] as const;
 export type IssueStatus = 'open' | 'in_progress' | 'blocked' | 'review' | 'done' | 'cancelled';
@@ -25,7 +25,6 @@ const RULES: Record<IssueAction, { from: readonly IssueStatus[]; to: IssueStatus
   cancel: { from: ['open', 'in_progress', 'blocked', 'review'], to: 'cancelled', by: 'creator' },
 };
 
-const IDEMPOTENCY_KEY_MAX = 128;
 
 export interface IssueRecord {
   readonly id: string;
@@ -99,7 +98,7 @@ export class IssueService {
       goal: input.goal,
       acceptance: input.acceptance,
     };
-    return this.idempotent(input.actorId, 'issue.create', input.idempotencyKey, payload, () => this.createCore(input));
+    return runIdempotent(this.db, input.actorId, 'issue.create', input.idempotencyKey, payload, () => this.createCore(input));
   }
 
   /** Reads an issue. Any active Actor in the same project may read it. */
@@ -128,7 +127,7 @@ export class IssueService {
       version: input.expectedVersion,
       assignment: input.expectedAssignmentVersion ?? null,
     };
-    return this.idempotent(input.actorId, 'issue.transition', input.idempotencyKey, payload, () => this.transitionCore(input));
+    return runIdempotent(this.db, input.actorId, 'issue.transition', input.idempotencyKey, payload, () => this.transitionCore(input));
   }
 
   /**
@@ -143,7 +142,7 @@ export class IssueService {
     idempotencyKey?: string | undefined;
   }): { sourceIssueId: string; targetIssueId: string; created: boolean } {
     const payload = { source: input.sourceIssueId, target: input.targetIssueId };
-    return this.idempotent(input.actorId, 'issue.dependency', input.idempotencyKey, payload, () => this.addDependencyCore(input));
+    return runIdempotent(this.db, input.actorId, 'issue.dependency', input.idempotencyKey, payload, () => this.addDependencyCore(input));
   }
 
   // ----- core operations: callers must already hold a transaction -----
@@ -375,35 +374,6 @@ export class IssueService {
         .run(projectId, recipient, eventId, inboxKind, issueId, now);
     }
     return eventId;
-  }
-
-  /**
-   * Runs `fn` in one transaction. With a key, the first call stores the result
-   * and any retry with the same key and payload returns it without repeating the
-   * effects. A retry with a different payload is refused.
-   */
-  private idempotent<T>(actorId: string, tool: string, key: string | undefined, payload: unknown, fn: () => T): T {
-    return withImmediateTransaction(this.db, () => {
-      if (key === undefined) return fn();
-      if (key.length === 0 || key.length > IDEMPOTENCY_KEY_MAX) {
-        throw new DomainError('invalid_input', `idempotency key must be 1-${IDEMPOTENCY_KEY_MAX} characters.`);
-      }
-      const hash = createHash('sha256').update(canonicalJson(payload), 'utf8').digest('hex');
-      const prior = this.db
-        .prepare('SELECT payload_hash, result_json FROM idempotency_keys WHERE actor_id = ? AND tool = ? AND idem_key = ?')
-        .get(actorId, tool, key) as { payload_hash: string; result_json: string } | undefined;
-      if (prior) {
-        if (prior.payload_hash !== hash) {
-          throw new DomainError('idempotency_conflict', 'This idempotency key was used with a different request.');
-        }
-        return JSON.parse(prior.result_json) as T;
-      }
-      const result = fn();
-      this.db
-        .prepare('INSERT INTO idempotency_keys (actor_id, tool, idem_key, payload_hash, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(actorId, tool, key, hash, JSON.stringify(result), new Date().toISOString());
-      return result;
-    });
   }
 
   private loadActor(actorId: string): ActorRow | undefined {
