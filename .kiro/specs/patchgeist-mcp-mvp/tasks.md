@@ -4,6 +4,10 @@
 
 ## Wave 0 · 立项与 MCP 能力验证
 
+> 状态（2026-11-16）
+> - **T00 部分完成**：仓库、TypeScript/Node 24、`@modelcontextprotocol/server|client` 2.4.0、`node:sqlite` 迁移、`node:test` 脚手架均已建立并可运行 `npm test`。许可证已定为 MIT（`LICENSE` 已添加；依赖均为 MIT、Apache-2.0 或 ISC）。未完成：参赛用 Kiro 开发证明的整理在 `.kiro/dev-log/` 中持续进行。
+> - **T01 SDK 层完成，IDE 层部分验证**：17 项真实 SDK 客户端测试通过，证据见 `docs/evidence/T01-identity-spike.md`。IDE 中 chat-A 的入职与 whoami 已通过；chat-B 尚未入职，两个对话是否隔离、宿主是否支持模式 A，仍未验证。
+
 - [ ] **T00 — 合规新仓库/基础工程**：建立符合参赛要求的新 repo，MIT 等拟采用许可证需确认第三方兼容；建立 `.kiro`、Node/TS 或选定技术、SQLite、测试脚手架，保留 Kiro 开发过程。
 - [ ] **T01 — MCP 客户端身份隔离 Spike**：验证一个 IDE 中两个对话是否共用 MCP client/transport 与认证配置；使用官方 SDK 做最小 Tool。记录可选强绑定方法和逐 Tool 显式 capability 的兼容方法，不得假设 `MCP-Session-Id` 代表聊天窗口。
 

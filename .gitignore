@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+*.db
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+coverage/
+# Local test databases and evidence scratch files. Evidence summaries under docs/evidence are kept.
+.tmp/
+# Do not ignore .kiro/: competition development artifacts live there.

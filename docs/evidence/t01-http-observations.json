@@ -1,0 +1,15 @@
+{
+  "recorded_at": "2026-11-16T15:29:17.961Z",
+  "sdk": "@modelcontextprotocol/server@2.4.0 / @modelcontextprotocol/client@2.4.0",
+  "raw_initialize_status": 200,
+  "raw_initialize_mcp_session_id_header": null,
+  "negotiated_protocol_version": "2025-11-25",
+  "server_version": {
+    "name": "patchgeist",
+    "version": "0.0.1"
+  },
+  "tools": [
+    "workspace.join",
+    "workspace.whoami"
+  ]
+}
