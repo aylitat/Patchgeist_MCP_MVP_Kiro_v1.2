@@ -25,12 +25,13 @@
 
 ## Wave 3 · 端到端与参赛
 
-- [ ] **T08 — 端到端真实演示**（依赖 T06/T07）：同一个 IDE、同一模型的 Frontend/Backend 两对话 → 分别 join → Issue → Inbox → reply → submit → review → takeover → stale reject；服务重启后保留记录，测试报告脱敏。
+- [ ] **T08 — 端到端真实演示**（依赖 T06/T07；自动化部分完成，报告 docs/evidence/T08-e2e-report.md；Kiro IDE 实测待执行，流程 docs/IDE_TEST_PROCEDURE.md）：同一个 IDE、同一模型的 Frontend/Backend 两对话 → 分别 join → Issue → Inbox → reply → submit → review → takeover → stale reject；服务重启后保留记录，测试报告脱敏。
 - [ ] **T09 — 回归/文档/参赛检查**（依赖 T08）：安全审计、依赖许可、可复现实验、Kiro 开发证明、公开 repo/视频/Devpost 规则核对；不得把 Mock 称作 Live E2E。
 
 ## 明确暂缓
 
 - Provider 路由、Token 计费、Planner AI、OpenCode Runtime、IDE 插件、Worktree、A2A、CI Merge Train、自动唤醒、移动端。
+
 
 
 
