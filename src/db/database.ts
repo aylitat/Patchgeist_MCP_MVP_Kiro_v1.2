@@ -75,6 +75,136 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 2,
+    name: 'work-model',
+    sql: `
+      ALTER TABLE roles ADD COLUMN permissions TEXT NOT NULL DEFAULT '[]';
+
+      -- Rebuild invitations to admit 'takeover' and carry the issue scope and predecessor.
+      CREATE TABLE invitations_v2 (
+        id                  TEXT PRIMARY KEY,
+        project_id          TEXT NOT NULL REFERENCES projects(id),
+        role_id             TEXT NOT NULL REFERENCES roles(id),
+        mode                TEXT NOT NULL CHECK (mode IN ('new', 'takeover')),
+        code_hash           TEXT NOT NULL UNIQUE,
+        issue_scope         TEXT,
+        from_actor_id       TEXT REFERENCES actors(id),
+        created_by_actor_id TEXT REFERENCES actors(id),
+        created_at          TEXT NOT NULL,
+        expires_at          TEXT NOT NULL,
+        used_at             TEXT,
+        used_by_actor_id    TEXT REFERENCES actors(id),
+        CHECK (mode <> 'takeover' OR (issue_scope IS NOT NULL AND from_actor_id IS NOT NULL))
+      );
+      INSERT INTO invitations_v2 (id, project_id, role_id, mode, code_hash, created_at, expires_at, used_at, used_by_actor_id)
+        SELECT id, project_id, role_id, mode, code_hash, created_at, expires_at, used_at, used_by_actor_id FROM invitations;
+      DROP TABLE invitations;
+      ALTER TABLE invitations_v2 RENAME TO invitations;
+
+      CREATE TABLE channels (
+        id          TEXT PRIMARY KEY,
+        project_id  TEXT NOT NULL REFERENCES projects(id),
+        name        TEXT NOT NULL,
+        created_at  TEXT NOT NULL,
+        UNIQUE (project_id, name)
+      );
+
+      CREATE TABLE topics (
+        id                   TEXT PRIMARY KEY,
+        project_id           TEXT NOT NULL REFERENCES projects(id),
+        channel_id           TEXT REFERENCES channels(id),
+        title                TEXT NOT NULL,
+        created_by_actor_id  TEXT NOT NULL REFERENCES actors(id),
+        created_at           TEXT NOT NULL
+      );
+
+      CREATE TABLE issues (
+        id                   TEXT PRIMARY KEY,
+        project_id           TEXT NOT NULL REFERENCES projects(id),
+        title                TEXT NOT NULL,
+        goal                 TEXT NOT NULL,
+        acceptance           TEXT NOT NULL,
+        status               TEXT NOT NULL CHECK (status IN ('open', 'in_progress', 'blocked', 'review', 'done', 'cancelled')),
+        owner_actor_id       TEXT NOT NULL REFERENCES actors(id),
+        reviewer_actor_id    TEXT REFERENCES actors(id),
+        created_by_actor_id  TEXT NOT NULL REFERENCES actors(id),
+        source_topic_id      TEXT REFERENCES topics(id),
+        assignment_version   INTEGER NOT NULL DEFAULT 1 CHECK (assignment_version >= 1),
+        version              INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
+        created_at           TEXT NOT NULL,
+        updated_at           TEXT NOT NULL
+      );
+      CREATE INDEX issues_project_status ON issues (project_id, status);
+      CREATE INDEX issues_owner_status ON issues (owner_actor_id, status);
+
+      CREATE TABLE issue_relations (
+        source_issue_id  TEXT NOT NULL REFERENCES issues(id),
+        target_issue_id  TEXT NOT NULL REFERENCES issues(id),
+        kind             TEXT NOT NULL CHECK (kind IN ('blocks')),
+        created_at       TEXT NOT NULL,
+        PRIMARY KEY (source_issue_id, target_issue_id, kind),
+        CHECK (source_issue_id <> target_issue_id)
+      );
+
+      CREATE TABLE messages (
+        id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+        project_id          TEXT NOT NULL REFERENCES projects(id),
+        author_actor_id     TEXT NOT NULL REFERENCES actors(id),
+        topic_id            TEXT REFERENCES topics(id),
+        issue_id            TEXT REFERENCES issues(id),
+        body                TEXT NOT NULL,
+        mentions            TEXT NOT NULL DEFAULT '[]',
+        requires_response   INTEGER NOT NULL DEFAULT 0 CHECK (requires_response IN (0, 1)),
+        reply_to_message_id INTEGER REFERENCES messages(id),
+        created_at          TEXT NOT NULL,
+        CHECK ((topic_id IS NULL) <> (issue_id IS NULL))
+      );
+      CREATE INDEX messages_topic ON messages (topic_id, id);
+      CREATE INDEX messages_issue ON messages (issue_id, id);
+
+      CREATE TABLE handoffs (
+        id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+        project_id              TEXT NOT NULL REFERENCES projects(id),
+        issue_id                TEXT NOT NULL REFERENCES issues(id),
+        from_actor_id           TEXT NOT NULL REFERENCES actors(id),
+        to_actor_id             TEXT NOT NULL REFERENCES actors(id),
+        invitation_id           TEXT REFERENCES invitations(id),
+        old_assignment_version  INTEGER NOT NULL,
+        new_assignment_version  INTEGER NOT NULL,
+        reason                  TEXT NOT NULL,
+        created_at              TEXT NOT NULL,
+        CHECK (new_assignment_version = old_assignment_version + 1),
+        CHECK (from_actor_id <> to_actor_id)
+      );
+
+      CREATE TABLE inbox (
+        id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+        project_id          TEXT NOT NULL REFERENCES projects(id),
+        recipient_actor_id  TEXT NOT NULL REFERENCES actors(id),
+        event_id            INTEGER NOT NULL REFERENCES events(id),
+        kind                TEXT NOT NULL,
+        issue_id            TEXT REFERENCES issues(id),
+        message_id          INTEGER REFERENCES messages(id),
+        created_at          TEXT NOT NULL,
+        acked_at            TEXT,
+        UNIQUE (recipient_actor_id, event_id)
+      );
+      CREATE INDEX inbox_recipient ON inbox (recipient_actor_id, acked_at, id);
+
+      CREATE TABLE idempotency_keys (
+        actor_id      TEXT NOT NULL REFERENCES actors(id),
+        tool          TEXT NOT NULL,
+        idem_key      TEXT NOT NULL,
+        payload_hash  TEXT NOT NULL,
+        result_json   TEXT NOT NULL,
+        created_at    TEXT NOT NULL,
+        PRIMARY KEY (actor_id, tool, idem_key)
+      );
+
+      CREATE INDEX events_project_id ON events (project_id, id);
+    `,
+  },
 ];
 
 /**

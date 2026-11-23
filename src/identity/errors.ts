@@ -7,6 +7,12 @@ export type ErrorCode =
   | 'invite_used'
   | 'scope_denied'
   | 'actor_disabled'
+  | 'invalid_owner'
+  | 'stale_assignment'
+  | 'version_conflict'
+  | 'invalid_transition'
+  | 'dependency_cycle'
+  | 'idempotency_conflict'
   | 'invalid_input'
   | 'not_found';
 
