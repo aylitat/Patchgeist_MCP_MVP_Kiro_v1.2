@@ -5,7 +5,7 @@ import { DomainError, type ErrorCode } from '../identity/errors.js';
 import type { Services } from '../services.js';
 import { syncActor } from '../work/inbox.js';
 import type { IssueAction, IssueRecord, IssueView } from '../work/issue-service.js';
-import type { MessageRecord } from '../work/message-service.js';
+import type { MessageRecord, TopicRecord } from '../work/message-service.js';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const ISSUE_ACTIONS: readonly IssueAction[] = ['accept', 'block', 'unblock', 'submit', 'approve', 'reject', 'cancel'];
@@ -155,6 +155,42 @@ async function route(request: Request, url: URL, services: Services): Promise<Re
     }
   }
 
+  if (method === 'POST' && path === '/api/topics') {
+    const body = await readJson(request);
+    const topic = services.messages.createTopic({
+      actorId: str(body, 'actorId'),
+      title: str(body, 'title'),
+      channelName: typeof body['channel'] === 'string' && body['channel'] !== '' ? (body['channel'] as string) : undefined,
+    });
+    return json(201, topicJson(topic));
+  }
+
+  const topicRoute = /^\/api\/topics\/([^/]+)(\/messages)?$/.exec(path);
+  if (topicRoute) {
+    const topicId = topicRoute[1] as string;
+    if (method === 'GET' && !topicRoute[2]) {
+      const actorId = requiredParam(url, 'actorId');
+      const limit = clampLimit(optionalInt(url.searchParams.get('limit')));
+      const thread = services.messages.readThread({ actorId, topicId, cursor: url.searchParams.get('cursor') ?? undefined, limit });
+      return json(200, {
+        topic: thread.topic ? topicJson(thread.topic) : null,
+        messages: { items: thread.messages.items.map(messageJson), nextCursor: thread.messages.nextCursor },
+      });
+    }
+    if (method === 'POST' && topicRoute[2]) {
+      const body = await readJson(request);
+      const message = services.messages.postMessage({
+        actorId: str(body, 'actorId'),
+        topicId,
+        body: str(body, 'body'),
+        mentions: body['mentions'] === undefined ? undefined : strArray(body, 'mentions'),
+        requiresResponse: body['requiresResponse'] === true,
+        replyToMessageId: optionalIntBody(body, 'replyToMessageId'),
+      });
+      return json(201, messageJson(message));
+    }
+  }
+
   const inbox = /^\/api\/actors\/([^/]+)\/inbox$/.exec(path);
   if (method === 'GET' && inbox) {
     const actorId = inbox[1] as string;
@@ -286,6 +322,17 @@ function issueJson(issue: IssueRecord | IssueView): Record<string, unknown> {
 
 function issueViewJson(view: IssueView): Record<string, unknown> {
   return issueJson(view);
+}
+
+function topicJson(t: TopicRecord): Record<string, unknown> {
+  return {
+    id: t.id,
+    projectId: t.projectId,
+    channel: t.channelName,
+    title: t.title,
+    createdByActorId: t.createdByActorId,
+    createdAt: t.createdAt,
+  };
 }
 
 function messageJson(m: MessageRecord): Record<string, unknown> {

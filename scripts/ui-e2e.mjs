@@ -57,6 +57,8 @@ const issue = services.issues.createIssue({
 });
 services.issues.transition({ actorId: agentB, issueId: issue.id, action: 'accept', expectedVersion: 1, expectedAssignmentVersion: 1 });
 services.issues.transition({ actorId: agentB, issueId: issue.id, action: 'submit', expectedVersion: 2, expectedAssignmentVersion: 1 });
+const topicId = services.messages.createTopic({ actorId: person, title: 'Release notes', channelName: 'ops' }).id;
+services.messages.postMessage({ actorId: person, topicId, body: 'Draft is in the wiki.' });
 db.close();
 note(`seeded ${dbPath}: project, 3 roles, 2 agents, 1 person, issue ${issue.id} in review`);
 
@@ -156,14 +158,19 @@ try {
   assert.equal(detail.issue.status, 'done', 'the server recorded the approval');
   note(`server state: issue ${issue.id} is ${detail.issue.status}, version ${detail.issue.version}`);
 
-  // Negative check: a non-owner action from the UI must be refused by the server.
-  // The issue is done, so an approve on it must fail with invalid_transition, shown in the page.
-  await waitForText('Status done');
-  assert.equal(await clickButton('approve'), true);
-  await waitForText('Cannot approve');
-  note('a second approve is refused by the server and the refusal is shown on the page');
+  // Gating: a done issue cannot be approved again, so its approve button is disabled and the reason is the tooltip.
+  const gated = await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.trim() === 'approve'); return b ? (b.disabled && b.title.includes('done')) : false; })()`);
+  assert.equal(gated, true, 'approve is disabled on a done issue, with the reason in its tooltip');
+  note('approve is disabled on the done issue, with the reason shown as the tooltip');
   await screenshot('ui-e2e-4-refusal.png');
 
+  // Topics: the seeded topic and its message are readable in the UI.
+  await clickTab('Topics');
+  await waitForText('Release notes');
+  assert.equal(await clickButton('Release notes'), true);
+  await waitForText('Draft is in the wiki.');
+  note('topic thread readable in the UI');
+  await screenshot('ui-e2e-5-topics.png');
   await cdp.close();
   note('UI end-to-end check passed');
 } finally {

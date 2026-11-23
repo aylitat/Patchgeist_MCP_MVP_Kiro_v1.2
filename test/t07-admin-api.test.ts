@@ -222,6 +222,66 @@ describe('T07 human admin API', () => {
   });
 });
 
+describe('T07 topics through the admin API', () => {
+  let ws: TestWorkspace;
+  let host: RunningHttpHost;
+  let projectId: string;
+  let person: string;
+  let agent: string;
+
+  async function api(method: string, path: string, body?: unknown): Promise<Api> {
+    const response = await fetch(`${host.baseUrl}${path}`, {
+      method,
+      headers: { authorization: `Bearer ${ADMIN_TOKEN}`, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    const text = await response.text();
+    return { status: response.status, body: text ? (JSON.parse(text) as Record<string, unknown>) : {} };
+  }
+
+  before(async () => {
+    ws = createTestWorkspace();
+    projectId = ws.projectId;
+    host = await startHttpHost({ db: ws.db, adminToken: ADMIN_TOKEN });
+    person = ws.admin.createHumanActor({ projectId, roleId: ws.admin.createRole(projectId, 'Ops', 'Operations.'), displayName: 'Ops person' });
+    agent = ws.admin.join({ inviteCode: ws.admin.createInvitation({ projectId, roleId: ws.backendRoleId }).code, displayName: 'Agent' }).actorId;
+  });
+
+  after(async () => {
+    await host.close();
+    ws.close();
+  });
+
+  it('opens a topic as a person, posts with a mention and a response request, and reads the thread', async () => {
+    const created = await api('POST', '/api/topics', { actorId: person, title: 'Deploy window', channel: 'ops' });
+    assert.equal(created.status, 201);
+    const topicId = created.body['id'] as string;
+    assert.equal(created.body['channel'], 'ops');
+
+    const posted = await api('POST', `/api/topics/${topicId}/messages`, { actorId: person, body: 'Can we ship on Friday?', mentions: [agent], requiresResponse: true });
+    assert.equal(posted.status, 201);
+    assert.equal(posted.body['requiresResponse'], true);
+
+    const thread = await api('GET', `/api/topics/${topicId}?actorId=${person}`);
+    assert.equal((thread.body['topic'] as { title: string }).title, 'Deploy window');
+    assert.equal((thread.body['messages'] as { items: unknown[] }).items.length, 1);
+
+    const agentInbox = await api('GET', `/api/actors/${agent}/inbox?limit=100`);
+    const pending = agentInbox.body['pendingResponses'] as { body: string }[];
+    assert.ok(pending.some((m) => m.body === 'Can we ship on Friday?'), 'the mentioned agent is asked to respond');
+  });
+
+  it('refuses a topic post from a member of another project, and a topic with no title', async () => {
+    const other = ws.admin.createProject('Elsewhere');
+    const outsider = ws.admin.join({ inviteCode: ws.admin.createInvitation({ projectId: other, roleId: ws.admin.createRole(other, 'x', 'x') }).code, displayName: 'Out' }).actorId;
+    const topic = await api('POST', '/api/topics', { actorId: person, title: 'Private' });
+    const topicId = topic.body['id'] as string;
+    assert.equal((await api('POST', `/api/topics/${topicId}/messages`, { actorId: outsider, body: 'hi' })).status, 404);
+    assert.equal((await api('GET', `/api/topics/${topicId}?actorId=${outsider}`)).status, 404);
+    assert.equal((await api('POST', '/api/topics', { actorId: person, title: '' })).status, 400);
+  });
+});
+
 describe('T07 static file lookup stays inside the UI directory', () => {
   it('never returns a file outside the root, even with traversal segments', () => {
     const base = mkdtempSync(join(tmpdir(), 'patchgeist-static-'));

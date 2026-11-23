@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { api } from './api';
 import type { Issue, Message, Overview } from './types';
 
@@ -15,6 +15,30 @@ interface IssueDetail {
 
 const ACTIONS = ['accept', 'block', 'unblock', 'submit', 'approve', 'reject', 'cancel'] as const;
 const OWNER_ACTIONS = new Set(['accept', 'block', 'unblock', 'submit']);
+
+const LEGAL_FROM: Record<(typeof ACTIONS)[number], readonly string[]> = {
+  accept: ['open'],
+  block: ['in_progress'],
+  unblock: ['blocked'],
+  submit: ['in_progress'],
+  approve: ['review'],
+  reject: ['review'],
+  cancel: ['open', 'in_progress', 'blocked', 'review'],
+};
+
+/**
+ * Explains why an action would be refused, using the same rules as the server.
+ * This only sets the button state and the tooltip. The server still decides.
+ */
+export function refusalReason(issue: Issue, actorId: string, action: (typeof ACTIONS)[number]): string | null {
+  if (!LEGAL_FROM[action].includes(issue.status)) return `The issue is ${issue.status}.`;
+  if (OWNER_ACTIONS.has(action)) return actorId === issue.ownerActorId ? null : 'Only the owner can do this.';
+  if (action === 'cancel') return actorId === issue.createdByActorId ? null : 'Only the creator can cancel.';
+  const approver = issue.reviewerActorId ?? issue.createdByActorId;
+  if (actorId !== approver) return 'Only the reviewer, or the creator when no reviewer is set, can do this.';
+  if (approver === issue.ownerActorId) return 'The owner cannot review their own issue.';
+  return null;
+}
 
 /**
  * Lists issues and acts on one of them as a human member. The server decides
@@ -109,6 +133,8 @@ export function IssuesPage({ overview, onChanged, onError }: Props) {
               {ACTIONS.map((action) => (
                 <button
                   key={action}
+                  disabled={refusalReason(detail.issue, actorId, action) !== null}
+                  title={refusalReason(detail.issue, actorId, action) ?? 'Allowed for this member'}
                   onClick={async () => {
                     try {
                       const body: Record<string, unknown> = {

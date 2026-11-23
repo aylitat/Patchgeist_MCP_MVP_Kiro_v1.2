@@ -30,3 +30,7 @@ tbody tr { cursor: default; }
 .check { display: flex; gap: 6px; align-items: center; }
 fieldset { border: 1px solid #d9dde5; border-radius: 6px; }
 @media (max-width: 800px) { .split { grid-template-columns: 1fr; } }
+
+.list { list-style: none; padding: 0; }
+.link-row { border: none; background: none; padding: 6px 0; text-align: left; width: 100%; color: #36527a; }
+.link-row.active { font-weight: 600; }
