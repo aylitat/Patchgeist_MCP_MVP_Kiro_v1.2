@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+﻿import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { withImmediateTransaction } from '../db/database.js';
 import { DomainError } from './errors.js';
@@ -130,6 +130,22 @@ export class IdentityService {
     return id;
   }
 
+  /**
+   * Administrative operation. Creates a human Actor for a person who works in the
+   * Web UI. Humans hold no session capability. They act only through the admin
+   * API, which the operator protects with the admin token. They cannot own issues.
+   */
+  createHumanActor(options: { projectId: string; roleId: string; displayName: string }): string {
+    this.requireRole(options.projectId, options.roleId);
+    const id = randomUUID();
+    this.db
+      .prepare(
+        `INSERT INTO actors (id, project_id, role_id, kind, display_name, status, created_at)
+         VALUES (?, ?, ?, 'human', ?, 'active', ?)`,
+      )
+      .run(id, options.projectId, options.roleId, requireText(options.displayName, 'display name', 64), this.iso());
+    return id;
+  }
   /**
    * Creates a one-time invitation for a new Actor. The returned code is shown
    * once; the database keeps only its digest.

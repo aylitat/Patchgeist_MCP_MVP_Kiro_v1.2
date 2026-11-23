@@ -1,0 +1,242 @@
+﻿import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { request as httpRequest } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { IdentityService } from '../src/identity/identity-service.js';
+import { startHttpHost, type RunningHttpHost } from '../src/mcp/http-host.js';
+import { createServices } from '../src/services.js';
+import { findStaticFile } from '../src/web/static.js';
+import { ackInbox, syncActor } from '../src/work/inbox.js';
+import { createTestWorkspace, type TestWorkspace } from './helpers/workspace.js';
+
+const ADMIN_TOKEN = 'admin-test-token-0123456789abcdef';
+
+interface Api {
+  status: number;
+  body: Record<string, unknown>;
+}
+
+describe('T07 human admin API', () => {
+  let ws: TestWorkspace;
+  let host: RunningHttpHost;
+  let staticDir: string;
+  let services: ReturnType<typeof createServices>;
+  let projectId: string;
+  let backendRole: string;
+  let frontendRole: string;
+  let humanRole: string;
+  let agentA: string;
+  let agentB: string;
+  let human: string;
+  let outsider: string;
+
+  async function api(method: string, path: string, options: { body?: unknown; token?: string | null; raw?: string; contentType?: string } = {}): Promise<Api> {
+    const headers: Record<string, string> = {};
+    if (options.token !== null) headers['authorization'] = `Bearer ${options.token ?? ADMIN_TOKEN}`;
+    if (options.body !== undefined || options.raw !== undefined) headers['content-type'] = options.contentType ?? 'application/json';
+    const response = await fetch(`${host.baseUrl}${path}`, {
+      method,
+      headers,
+      body: options.raw ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),
+    });
+    const text = await response.text();
+    return { status: response.status, body: text ? (JSON.parse(text) as Record<string, unknown>) : {} };
+  }
+
+  function agent(identity: IdentityService, roleId: string, name: string): string {
+    return identity.join({ inviteCode: identity.createInvitation({ projectId, roleId }).code, displayName: name }).actorId;
+  }
+
+  before(async () => {
+    ws = createTestWorkspace();
+    projectId = ws.projectId;
+    backendRole = ws.backendRoleId;
+    frontendRole = ws.frontendRoleId;
+    humanRole = ws.admin.createRole(projectId, 'Human reviewer', 'A person who reviews and decides in the Web UI.');
+    staticDir = mkdtempSync(join(tmpdir(), 'patchgeist-ui-'));
+    mkdirSync(join(staticDir, 'assets'));
+    writeFileSync(join(staticDir, 'index.html'), '<!doctype html><title>Patchgeist</title>');
+    writeFileSync(join(staticDir, 'assets', 'app.js'), 'console.log("ui")');
+    host = await startHttpHost({ db: ws.db, adminToken: ADMIN_TOKEN, staticDir });
+    services = createServices(ws.db);
+    agentA = agent(ws.admin, backendRole, 'Alice');
+    agentB = agent(ws.admin, frontendRole, 'Bob');
+    human = ws.admin.createHumanActor({ projectId, roleId: humanRole, displayName: 'Dana' });
+    const other = ws.admin.createProject('Other');
+    const otherRole = ws.admin.createRole(other, 'Other role', 'x');
+    outsider = ws.admin.join({ inviteCode: ws.admin.createInvitation({ projectId: other, roleId: otherRole }).code, displayName: 'Outsider' }).actorId;
+  });
+
+  after(async () => {
+    await host.close();
+    ws.close();
+    rmSync(staticDir, { recursive: true, force: true });
+  });
+
+  it('refuses /api without the admin token, and with the wrong one', async () => {
+    assert.equal((await api('GET', '/api/projects', { token: null })).status, 401);
+    assert.equal((await api('GET', '/api/projects', { token: 'wrong-token-value-000000000000' })).status, 401);
+    const ok = await api('GET', '/api/projects');
+    assert.equal(ok.status, 200);
+  });
+
+  it('answers 503 and stays closed when no admin token is configured', async () => {
+    const closed = await startHttpHost({ db: ws.db });
+    try {
+      const response = await fetch(`${closed.baseUrl}/api/projects`, { headers: { authorization: `Bearer ${ADMIN_TOKEN}` } });
+      assert.equal(response.status, 503);
+    } finally {
+      await closed.close();
+    }
+  });
+
+  it('refuses a non-loopback Host header on /api as well', async () => {
+    const port = Number(new URL(host.baseUrl).port);
+    const status = await new Promise<number>((done, fail) => {
+      const req = httpRequest({ host: '127.0.0.1', port, path: '/api/projects', headers: { host: 'evil.example', authorization: `Bearer ${ADMIN_TOKEN}` } }, (res) => {
+        res.resume();
+        done(res.statusCode ?? 0);
+      });
+      req.on('error', fail);
+      req.end();
+    });
+    assert.equal(status, 403);
+  });
+
+  it('shows the project overview with roles, members (including humans), topics and issues', async () => {
+    const overview = await api('GET', `/api/projects/${projectId}/overview`);
+    assert.equal(overview.status, 200);
+    const roles = overview.body['roles'] as { name: string }[];
+    assert.ok(roles.some((r) => r.name === 'Backend') && roles.some((r) => r.name === 'Human reviewer'));
+    const members = overview.body['members'] as { actorId: string; kind: string }[];
+    assert.ok(members.some((m) => m.actorId === human && m.kind === 'human'), 'humans appear in the overview');
+    assert.ok(members.some((m) => m.actorId === agentA && m.kind === 'agent'));
+  });
+
+  it('creates roles, invitations and takeover invitations, and never returns a stored secret', async () => {
+    const role = await api('POST', '/api/roles', { body: { projectId, name: 'QA', profile: 'Checks acceptance criteria.' } });
+    assert.equal(role.status, 201);
+    const invite = await api('POST', '/api/invitations', { body: { projectId, roleId: role.body['id'], ttlMinutes: 30 } });
+    assert.equal(invite.status, 201);
+    const code = invite.body['code'] as string;
+    assert.match(code, /^pgi_/);
+    const joined = ws.admin.join({ inviteCode: code, displayName: 'QA-1' });
+    assert.ok(joined.actorId);
+    assert.equal((await api('POST', '/api/invitations', { body: { projectId, roleId: 'no-such-role' } })).status, 404);
+    const again = await api('GET', `/api/projects/${projectId}/overview`);
+    assert.equal(JSON.stringify(again.body).includes(code), false, 'the invite code is not shown again');
+  });
+
+  it('lets a human approve an issue in review, and refuses a stale version with 409', async () => {
+    const issue = services.issues.createIssue({ actorId: agentA, ownerActorId: agentB, reviewerActorId: human, title: 'Human review', goal: 'g', acceptance: 'a' });
+    services.issues.transition({ actorId: agentB, issueId: issue.id, action: 'accept', expectedVersion: 1, expectedAssignmentVersion: 1 });
+    services.issues.transition({ actorId: agentB, issueId: issue.id, action: 'submit', expectedVersion: 2, expectedAssignmentVersion: 1 });
+
+    const stale = await api('POST', `/api/issues/${issue.id}/transition`, { body: { actorId: human, action: 'approve', expectedVersion: 1 } });
+    assert.equal(stale.status, 409);
+    assert.equal((stale.body['error'] as { code: string }).code, 'version_conflict');
+
+    const approved = await api('POST', `/api/issues/${issue.id}/transition`, { body: { actorId: human, action: 'approve', expectedVersion: 3 } });
+    assert.equal(approved.status, 200);
+    assert.equal(approved.body['status'], 'done');
+  });
+
+  it('refuses a human action the human is not entitled to, with 403', async () => {
+    const issue = services.issues.createIssue({ actorId: agentA, ownerActorId: agentB, title: 'Owner only', goal: 'g', acceptance: 'a' });
+    const denied = await api('POST', `/api/issues/${issue.id}/transition`, {
+      body: { actorId: human, action: 'accept', expectedVersion: 1, expectedAssignmentVersion: 1 },
+    });
+    assert.equal(denied.status, 403);
+    assert.equal((denied.body['error'] as { code: string }).code, 'scope_denied');
+  });
+
+  it('shows an issue and its thread to a project member, and hides it from an outsider', async () => {
+    const issue = services.issues.createIssue({ actorId: agentA, ownerActorId: agentB, title: 'Visible', goal: 'g', acceptance: 'a' });
+    services.messages.postMessage({ actorId: agentB, issueId: issue.id, body: 'Started' });
+    const visible = await api('GET', `/api/issues/${issue.id}?actorId=${human}`);
+    assert.equal(visible.status, 200);
+    assert.equal((visible.body['messages'] as { items: unknown[] }).items.length, 1);
+    const hidden = await api('GET', `/api/issues/${issue.id}?actorId=${outsider}`);
+    assert.equal(hidden.status, 404);
+  });
+
+  it('reads an Actor inbox without acknowledging it', async () => {
+    const issue = services.issues.createIssue({ actorId: agentA, ownerActorId: agentB, title: 'Inbox peek', goal: 'g', acceptance: 'a' });
+    const first = await api('GET', `/api/actors/${agentB}/inbox?limit=100`);
+    assert.equal(first.status, 200);
+    const items = (first.body['inbox'] as { items: { issueId: string; id: number; ackedAt: string | null }[] }).items;
+    const notice = items.find((i) => i.issueId === issue.id);
+    assert.ok(notice);
+    assert.equal(notice.ackedAt, null);
+    const second = await api('GET', `/api/actors/${agentB}/inbox?limit=100`);
+    assert.ok((second.body['inbox'] as { items: { id: number }[] }).items.some((i) => i.id === notice.id), 'still unacknowledged after a read');
+    ackInbox(ws.db, agentB, [notice.id]);
+  });
+
+  it('pages the event log by cursor', async () => {
+    const first = await api('GET', `/api/events?projectId=${projectId}&limit=3`);
+    assert.equal(first.status, 200);
+    const items = first.body['items'] as { id: number; type: string }[];
+    assert.equal(items.length, 3);
+    const next = await api('GET', `/api/events?projectId=${projectId}&limit=3&cursor=${first.body['nextCursor']}`);
+    assert.ok((next.body['items'] as { id: number }[])[0]!.id > items[2]!.id);
+  });
+
+  it('issues a takeover invitation for chosen issues, and the takeover appears in the handoff list', async () => {
+    const issue = services.issues.createIssue({ actorId: agentA, ownerActorId: agentB, title: 'Handoff through API', goal: 'g', acceptance: 'a' });
+    const invite = await api('POST', '/api/takeover-invitations', {
+      body: { projectId, roleId: backendRole, fromActorId: agentB, issueIds: [issue.id] },
+    });
+    assert.equal(invite.status, 201);
+    const successor = ws.admin.join({ inviteCode: invite.body['code'] as string, mode: 'takeover', displayName: 'Successor' }).actorId;
+    assert.equal(services.issues.getIssue({ actorId: successor, issueId: issue.id }).ownerActorId, successor);
+
+    const handoffs = await api('GET', `/api/handoffs?projectId=${projectId}`);
+    const entries = handoffs.body['handoffs'] as { issueId: string; toActorId: string; fromActorId: string; newAssignmentVersion: number }[];
+    assert.ok(entries.some((h) => h.issueId === issue.id && h.toActorId === successor && h.fromActorId === agentB && h.newAssignmentVersion === 2));
+  });
+
+  it('rejects malformed input with 400 or 415 and never reaches the services', async () => {
+    assert.equal((await api('POST', '/api/projects', { raw: 'name=x', contentType: 'text/plain' })).status, 415);
+    assert.equal((await api('POST', '/api/projects', { raw: '{not json' })).status, 400);
+    assert.equal((await api('POST', '/api/projects', { raw: '[1,2]' })).status, 400);
+    assert.equal((await api('POST', '/api/projects', { body: { name: '' } })).status, 400);
+    assert.equal((await api('POST', '/api/invitations', { body: { projectId, roleId: backendRole, ttlMinutes: 0 } })).status, 400);
+    assert.equal((await api('POST', '/api/invitations', { body: { projectId, roleId: backendRole, ttlMinutes: 99999999 } })).status, 400);
+    assert.equal((await api('POST', `/api/issues/x/transition`, { body: { actorId: human, action: 'delete', expectedVersion: 1 } })).status, 400);
+    assert.equal((await api('GET', '/api/issues')).status, 400, 'listing needs a project');
+    assert.equal((await api('GET', '/api/nothing-here')).status, 404);
+  });
+
+  it('serves the built UI and falls back to index.html for client routes', async () => {
+    const root = await fetch(`${host.baseUrl}/`);
+    assert.equal(root.status, 200);
+    assert.match(root.headers.get('content-type') ?? '', /text\/html/);
+    assert.match(await root.text(), /Patchgeist/);
+    const asset = await fetch(`${host.baseUrl}/assets/app.js`);
+    assert.match(asset.headers.get('content-type') ?? '', /javascript/);
+    const route = await fetch(`${host.baseUrl}/issues/123`);
+    assert.match(await route.text(), /Patchgeist/);
+  });
+});
+
+describe('T07 static file lookup stays inside the UI directory', () => {
+  it('never returns a file outside the root, even with traversal segments', () => {
+    const base = mkdtempSync(join(tmpdir(), 'patchgeist-static-'));
+    const root = join(base, 'ui');
+    mkdirSync(root);
+    writeFileSync(join(root, 'index.html'), 'ui');
+    writeFileSync(join(base, 'secret.txt'), 'top secret');
+    try {
+      assert.equal(findStaticFile(root, '/../secret.txt'), undefined);
+      assert.equal(findStaticFile(root, '/%2e%2e/secret.txt'), undefined);
+      assert.equal(findStaticFile(root, '/..%2fsecret.txt'), undefined);
+      assert.equal(findStaticFile(root, '/%E0%A4%A'), undefined, 'a malformed escape is refused');
+      assert.equal(findStaticFile(root, '/index.html')?.body.toString(), 'ui');
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  });
+});

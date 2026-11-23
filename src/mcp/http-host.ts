@@ -1,4 +1,5 @@
 ﻿import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { DatabaseSync } from 'node:sqlite';
 import { Readable } from 'node:stream';
 import {
   createMcpHandler,
@@ -9,11 +10,13 @@ import {
 } from '@modelcontextprotocol/server';
 import { auditEntry, NO_AUDIT, type AuditSink } from '../audit/audit-log.js';
 import { DomainError } from '../identity/errors.js';
-import type { DatabaseSync } from 'node:sqlite';
+import { handleAdminApi } from '../web/admin-api.js';
+import { findStaticFile } from '../web/static.js';
 import { createServices, type Services } from '../services.js';
 import { createPatchgeistServer } from './create-server.js';
 
 export const MCP_PATH = '/mcp';
+const API_PREFIX = '/api';
 const LOOPBACK_HOSTS = ['127.0.0.1', 'localhost'];
 
 export interface HttpHostOptions {
@@ -21,22 +24,29 @@ export interface HttpHostOptions {
   readonly audit?: AuditSink;
   readonly host?: string;
   readonly port?: number;
+  /** Token that unlocks /api for the human admin UI. Without it, /api answers 503. */
+  readonly adminToken?: string;
+  /** Directory of the built Web UI. Without it, the UI is not served. */
+  readonly staticDir?: string;
 }
 
 export interface RunningHttpHost {
   readonly url: string;
+  readonly baseUrl: string;
   readonly server: Server;
   close(): Promise<void>;
 }
 
 /**
- * Serves the MCP endpoint over Streamable HTTP on loopback only.
+ * Serves, on loopback only:
+ * - /mcp: the MCP endpoint (Streamable HTTP, stateless SDK handler).
+ * - /api/*: the human admin API, which requires the admin token.
+ * - everything else: the built Web UI, when a staticDir is given.
  *
- * The SDK handler is stateless and trusts its caller, so this host performs the
- * checks in front of it: Host and Origin validation against DNS rebinding, and
- * verification of an optional `Authorization: Bearer` capability. A verified
- * capability is handed to the handler as `authInfo`. An invalid bearer gets a
- * 401 before the MCP handler runs.
+ * Host and Origin are validated for every request. For /mcp, an optional
+ * Bearer capability is verified here, and an invalid one gets 401 before the MCP
+ * handler runs. /api is routed before that check, because its Bearer is the
+ * admin token and not an MCP capability.
  */
 export async function startHttpHost(options: HttpHostOptions): Promise<RunningHttpHost> {
   const services = createServices(options.db);
@@ -45,7 +55,7 @@ export async function startHttpHost(options: HttpHostOptions): Promise<RunningHt
   const handler: McpHttpHandler = createMcpHandler(() => createPatchgeistServer(services, { audit, transport: 'http' }));
 
   const server = createServer((req, res) => {
-    void handleRequest(req, res, handler, services, audit).catch(() => {
+    void handleRequest(req, res, handler, services, audit, options).catch(() => {
       if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: { code: 'internal_error' } }));
     });
@@ -63,6 +73,7 @@ export async function startHttpHost(options: HttpHostOptions): Promise<RunningHt
 
   return {
     url: `http://${host}:${address.port}${MCP_PATH}`,
+    baseUrl: `http://${host}:${address.port}`,
     server,
     close: async () => {
       await handler.close();
@@ -77,27 +88,35 @@ async function handleRequest(
   handler: McpHttpHandler,
   services: Services,
   audit: AuditSink,
+  options: HttpHostOptions,
 ): Promise<void> {
-  const path = (req.url ?? '/').split('?')[0];
-  if (path !== MCP_PATH) {
-    res.writeHead(404, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ error: { code: 'not_found' } }));
-    return;
-  }
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  const path = url.pathname;
 
   const webRequest = await toWebRequest(req);
-
   const hostRejection = hostHeaderValidationResponse(webRequest, LOOPBACK_HOSTS);
   if (hostRejection) return writeWebResponse(res, hostRejection);
   const originRejection = originValidationResponse(webRequest, LOOPBACK_HOSTS);
   if (originRejection) return writeWebResponse(res, originRejection);
 
+  if (path === API_PREFIX || path.startsWith(`${API_PREFIX}/`)) {
+    const response = await handleAdminApi(webRequest, url, services, options.adminToken);
+    return writeWebResponse(res, response);
+  }
+
+  if (path !== MCP_PATH) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return writeJson(res, 404, { error: { code: 'not_found' } });
+    const file = options.staticDir ? findStaticFile(options.staticDir, path) : undefined;
+    if (!file) return writeJson(res, 404, { error: { code: 'not_found' } });
+    res.writeHead(200, { 'content-type': file.contentType, 'cache-control': 'no-cache' });
+    res.end(req.method === 'HEAD' ? undefined : file.body);
+    return;
+  }
+
   const authInfo = verifyBearer(req, services);
   if (authInfo === 'invalid') {
     audit.record(auditEntry('http', 'http.auth', 'error', { errorCode: 'unauthorized' }));
-    res.writeHead(401, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ error: { code: 'unauthorized' } }));
-    return;
+    return writeJson(res, 401, { error: { code: 'unauthorized' } });
   }
 
   const response = await handler.fetch(webRequest, authInfo ? { authInfo } : undefined);
@@ -140,6 +159,11 @@ async function toWebRequest(req: IncomingMessage): Promise<Request> {
     body: hasBody ? Buffer.concat(chunks) : undefined,
   };
   return new Request(`http://${req.headers.host ?? '127.0.0.1'}${req.url ?? '/'}`, init);
+}
+
+function writeJson(res: ServerResponse, status: number, body: unknown): void {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(body));
 }
 
 function writeWebResponse(res: ServerResponse, response: Response): void {

@@ -1,0 +1,96 @@
+import { useEffect, useState } from 'react';
+import { api } from './api';
+import type { EventItem, Handoff } from './types';
+
+interface Props {
+  projectId: string;
+  onError: (err: unknown) => void;
+}
+
+/** Append-only event log with cursor paging, and the handoff record of every takeover. */
+export function ActivityPage({ projectId, onError }: Props) {
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [handoffs, setHandoffs] = useState<Handoff[]>([]);
+
+  useEffect(() => {
+    setEvents([]);
+    setNextCursor(null);
+    api<{ items: EventItem[]; nextCursor: string | null }>('GET', `/api/events?projectId=${projectId}&limit=50`)
+      .then((page) => {
+        setEvents(page.items);
+        setNextCursor(page.nextCursor);
+      })
+      .catch(onError);
+    api<{ handoffs: Handoff[] }>('GET', `/api/handoffs?projectId=${projectId}`)
+      .then((result) => setHandoffs(result.handoffs))
+      .catch(onError);
+  }, [projectId, onError]);
+
+  return (
+    <section>
+      <h2>Handoffs</h2>
+      {handoffs.length === 0 && <p className="note">No takeovers yet.</p>}
+      <table>
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>Issue</th>
+            <th>From</th>
+            <th>To</th>
+            <th>Version</th>
+          </tr>
+        </thead>
+        <tbody>
+          {handoffs.map((h) => (
+            <tr key={h.id}>
+              <td>{new Date(h.createdAt).toLocaleString()}</td>
+              <td className="mono">{h.issueId}</td>
+              <td className="mono">{h.fromActorId}</td>
+              <td className="mono">{h.toActorId}</td>
+              <td>
+                {h.oldAssignmentVersion} → {h.newAssignmentVersion}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2>Events</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>Type</th>
+            <th>Actor</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {events.map((e) => (
+            <tr key={e.id}>
+              <td>{new Date(e.createdAt).toLocaleString()}</td>
+              <td>{e.type}</td>
+              <td className="mono">{e.actorId ?? '-'}</td>
+              <td className="mono">{JSON.stringify(e.payload)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {nextCursor && (
+        <button
+          onClick={() =>
+            api<{ items: EventItem[]; nextCursor: string | null }>('GET', `/api/events?projectId=${projectId}&limit=50&cursor=${nextCursor}`)
+              .then((page) => {
+                setEvents((current) => [...current, ...page.items]);
+                setNextCursor(page.nextCursor);
+              })
+              .catch(onError)
+          }
+        >
+          Load more
+        </button>
+      )}
+    </section>
+  );
+}

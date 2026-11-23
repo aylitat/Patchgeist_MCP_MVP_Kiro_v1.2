@@ -11,3 +11,4 @@ coverage/
 # Local test databases and evidence scratch files. Evidence summaries under docs/evidence are kept.
 .tmp/
 # Do not ignore .kiro/: competition development artifacts live there.
+dist-web/

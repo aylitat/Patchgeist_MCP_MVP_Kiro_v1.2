@@ -1,0 +1,17 @@
+2026-11-23T06:19:20.850Z  seeded C:\Users\KKOSGPT\AppData\Local\Temp\patchgeist-ui-e2e-tveDxU\ui-e2e.sqlite: project, 3 roles, 2 agents, 1 person, issue 826520f5-c20f-4d9e-9a37-03444ff00641 in review
+2026-11-23T06:19:21.136Z  server up at http://127.0.0.1:7842
+2026-11-23T06:19:22.085Z  logged in; Team shows both agents and the person
+2026-11-23T06:19:22.127Z  screenshot ui-e2e-1-team.png
+2026-11-23T06:19:22.337Z  invitation code displayed (prefix pgi_, 36 characters)
+2026-11-23T06:19:22.375Z  screenshot ui-e2e-2-invitation.png
+2026-11-23T06:19:22.586Z  clicked approve as the person
+2026-11-23T06:19:22.641Z  screenshot ui-e2e-3-issue-approved.png
+2026-11-23T06:19:22.648Z  server state: issue 826520f5-c20f-4d9e-9a37-03444ff00641 is done, version 4
+2026-11-23T06:19:22.853Z  a second approve is refused by the server and the refusal is shown on the page
+2026-11-23T06:19:22.898Z  screenshot ui-e2e-4-refusal.png
+2026-11-23T06:19:22.899Z  UI end-to-end check passed
+
+server stderr:
+Patchgeist listening on http://127.0.0.1:7842
+  agents: http://127.0.0.1:7842/mcp
+  admin UI: http://127.0.0.1:7842/ 
