@@ -268,6 +268,7 @@ async function main() {
   check('audit', 'the audit log records both transports', transports.has('stdio') && transports.has('http'), [...transports].join(', '));
   check('audit', 'the audit log has lines from the first and second server processes', pids.size >= 2, `${pids.size} distinct process ids`);
   check('audit', 'every refused call is recorded with its error code', audit.some((a) => a.outcome === 'error' && a.error_code === 'scope_denied'));
+  check('audit', 'a refused call names the caller that made it', audit.some((a) => a.outcome === 'error' && a.error_code === 'scope_denied' && typeof a.actor_id === 'string' && a.actor_id.length > 0));
 
   await Promise.all(clients.splice(0).map((c) => c.close().catch(() => undefined)));
   await stopServer();

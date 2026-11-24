@@ -1,6 +1,6 @@
 # T08 自动化端到端演示报告
 
-生成时间：2026-11-23T09:09:35.124Z。命令：`node scripts/e2e-demo.mjs`。
+生成时间：2026-11-24T15:19:17.919Z。命令：`node scripts/e2e-demo.mjs`。
 
 ## 范围
 
@@ -10,11 +10,11 @@
 - 每个结果都是回读服务端状态得出，不是模拟的。
 - 脱敏：邀请码、会话凭据只在内存中使用，不写入本报告；审计与服务日志已扫描，未发现这些值。
 
-## 结果：全部通过（31/31）
+## 结果：全部通过（32/32）
 
 | 阶段 | 检查项 | 结果 | 备注 |
 |---|---|---|---|
-| setup | admin API creates the project, three roles and a person | 通过 | project 710eee5f |
+| setup | admin API creates the project, three roles and a person | 通过 | project 3ddb46be |
 | join | chat A without a capability is refused with session_required | 通过 |  |
 | join | chat A and chat B join as different Actors on different roles | 通过 |  |
 | join | a used invitation cannot be redeemed again | 通过 |  |
@@ -35,7 +35,7 @@
 | takeover | chat B, the predecessor, is refused on issue 2 | 通过 |  |
 | takeover | chat C, the owner now, can act with the new version | 通过 |  |
 | takeover | the successor reads chat B note with chat B as its author | 通过 |  |
-| restart | the server restarts on the same database with a new process id | 通过 | pid 18744 -> 36328 |
+| restart | the server restarts on the same database with a new process id | 通过 | pid 12772 -> 21348 |
 | restart | chat A keeps its identity after the restart | 通过 |  |
 | restart | issue 1 is still done with the same version | 通过 |  |
 | restart | after the restart, the predecessor still cannot write to issue 2 | 通过 |  |
@@ -44,6 +44,7 @@
 | audit | the audit log records both transports | 通过 | stdio, http |
 | audit | the audit log has lines from the first and second server processes | 通过 | 3 distinct process ids |
 | audit | every refused call is recorded with its error code | 通过 |  |
+| audit | a refused call names the caller that made it | 通过 |  |
 | privacy | no invitation code or session capability appears in the audit or server logs | 通过 | 6 secrets checked |
 
 ## 限制
