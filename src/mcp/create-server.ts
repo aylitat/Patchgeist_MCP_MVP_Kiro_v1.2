@@ -74,13 +74,14 @@ export function createPatchgeistServer(services: Services, options: PatchgeistSe
     {
       title: 'Join workspace',
       description:
-        'Redeem a one-time invitation code to create a new Actor and session for this chat. ' +
-        'Returns session_capability, which must be passed as session_capability to every later workspace call from this chat.',
+        'Join the workspace with a one-time invitation code. Required: invite_code. Optional: mode (default new; use takeover only with a takeover code), ' +
+        'display_name (default: client_label, else a generated name), client_label. ' +
+        'Returns session_capability. Pass it as session_capability in every later call from this chat, and never share it with another chat.',
       inputSchema: z
         .object({
           invite_code: z.string().min(10).max(200),
-          mode: z.enum(['new', 'takeover']),
-          display_name: z.string().min(1).max(64),
+          mode: z.enum(['new', 'takeover']).optional(),
+          display_name: z.string().min(1).max(64).optional(),
           client_label: z.string().max(64).optional(),
         })
         .strict(),
@@ -90,7 +91,7 @@ export function createPatchgeistServer(services: Services, options: PatchgeistSe
       guard(audit, transport, 'workspace.join', () => {
         const joined = identity.join({
           inviteCode: args.invite_code,
-          mode: args.mode,
+          mode: args.mode ?? 'new',
           displayName: args.display_name,
           clientLabel: args.client_label,
         });
@@ -203,11 +204,13 @@ export function createPatchgeistServer(services: Services, options: PatchgeistSe
     'issue.create',
     {
       title: 'Create issue',
-      description: 'Create an issue owned by owner_actor_id, with a goal and acceptance criteria. The owner is notified. Pass idempotency_key to make retries safe.',
+      description:
+        'Create an issue. Required: title, goal, acceptance. Optional: owner_actor_id (defaults to you, the caller), reviewer_actor_id, idempotency_key. ' +
+        'The owner is notified when it is someone else. Use idempotency_key so a retry does not create a second issue.',
       inputSchema: z
         .object({
           session_capability: capability,
-          owner_actor_id: z.string().min(1).max(64),
+          owner_actor_id: z.string().min(1).max(64).optional(),
           reviewer_actor_id: z.string().min(1).max(64).optional(),
           title: z.string().min(1).max(200),
           goal: z.string().min(1).max(4000),
@@ -221,7 +224,7 @@ export function createPatchgeistServer(services: Services, options: PatchgeistSe
       run('issue.create', ctx, args.session_capability, (caller) => ({
         result: ok(issueOut(issues.createIssue({
           actorId: caller.actorId,
-          ownerActorId: args.owner_actor_id,
+          ownerActorId: args.owner_actor_id ?? caller.actorId,
           reviewerActorId: args.reviewer_actor_id,
           title: args.title,
           goal: args.goal,

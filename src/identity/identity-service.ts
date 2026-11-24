@@ -1,4 +1,4 @@
-﻿import { randomUUID } from 'node:crypto';
+﻿import { randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { withImmediateTransaction } from '../db/database.js';
 import { DomainError } from './errors.js';
@@ -26,7 +26,8 @@ export interface JoinInput {
   readonly inviteCode: string;
   /** Must equal the mode the invitation was issued for. Defaults to `new`. */
   readonly mode?: JoinMode;
-  readonly displayName: string;
+  /** Optional. Falls back to clientLabel, then to a generated name such as Agent-3f9a2c. */
+  readonly displayName?: string | undefined;
   readonly clientLabel?: string | undefined;
 }
 
@@ -221,7 +222,8 @@ export class IdentityService {
    */
   join(input: JoinInput): JoinResult {
     const mode: JoinMode = input.mode ?? 'new';
-    const displayName = requireText(input.displayName, 'display name', 64);
+    const generatedName = `Agent-${randomBytes(3).toString('hex')}`;
+    const displayName = requireText(input.displayName ?? input.clientLabel ?? generatedName, 'display name', 64);
     const clientLabel = input.clientLabel === undefined ? null : requireText(input.clientLabel, 'client label', 64);
     const codeHash = digestToken(input.inviteCode);
 

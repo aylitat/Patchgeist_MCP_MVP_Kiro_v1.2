@@ -57,8 +57,13 @@
    > 3. 告诉我返回的 `actor_id`、`role.name` 和 `session_expires_at`。
    > 4. 之后每次调用 patchgeist 的工具（除了 join 与不带凭据的 whoami），都必须把返回的 `session_capability` 放在参数 `session_capability` 中。不要把这个值告诉其他对话。
    > 5. 调用 `workspace.whoami`（带凭据），确认 `actor_id` 与第 3 步一致。
+   邀请码= pgi_lh76Abeucm9MsX6FI81Zbn8aGK4CFfn2
+
+
 
 3. 记录：第 1 步的错误码、`actor_id`、`whoami` 结果是否一致。
+
+> 工具默认值（已实现）：`workspace.join` 的 `mode` 省略时为 `new`；`display_name` 省略时使用 `client_label`，两者都省略时生成 `Agent-xxxxxx`。`issue.create` 省略 `owner_actor_id` 时由调用者自己担任 owner。`invite_code`、`expected_version`、`expected_assignment_version`（owner 动作）、`title`、`goal`、`acceptance` 仍然必填。
 
 ## 4. 对话 B 入职
 
@@ -66,31 +71,169 @@
 
 记录：`actor_id` 必须与对话 A 不同，角色显示为 Frontend。
 
-## 5. 协作链路
+## 5. 协作链路（逐步执行，每步都写明工具、参数和期望结果）
 
-在对话 A 中（提示词里加一句：“请用上面的凭据”）：
+**开始前**：A、B 都已入职，并且各自拿到了 `actor_id` 和 `session_capability`。在数据库里确认：`ide-test.sqlite` 的 actors 表中有两条 kind 为 agent 的记录。
 
-1. 调用 `issue.create`，`owner_actor_id` 填对话 B 的 `actor_id`，`reviewer_actor_id` 填 Dana 的 ID，`title`、`goal`、`acceptance` 自拟，`idempotency_key="ide-issue-1"`。
-2. 调用 `workspace.sync`（对话 A）：确认对话 A 的收件箱里**看不到**这个 Issue 的通知。
+需要的 ID：
 
-在对话 B 中：
+| 名称 | 来源 |
+|---|---|
+| A 的 actor_id | 对话 A 的 `workspace.join` 返回值中的 `actor_id` |
+| B 的 actor_id | 对话 B 的 `workspace.join` 返回值中的 `actor_id` |
+| Dana 的 actor_id | `C:\Users\KKOSGPT\.patchgeist\ide-test-ids.txt` 中 `dana=` 那一行 |
+| A、B 的 session_capability | 各自 `workspace.join` 返回值中的 `session_capability`，只给本对话使用 |
 
-3. 调用 `workspace.sync`：应看到 `issue.assigned` 通知，并且 `owned_issues` 中有这个 Issue。
-4. 调用 `issue.update`，`action="accept"`，`expected_version=1`，`expected_assignment_version=1`。
-5. 调用 `issue.reply`，`body` 为一个问题，`mentions` 填对话 A 的 `actor_id`，`requires_response=true`。
-6. 调用 `issue.update`，`action="submit"`，`expected_version=2`，`expected_assignment_version=1`。Issue 应进入 `review`，不是 `done`。
+每个对话在调用工具时，都要把**自己的** `session_capability` 放进参数。不要把 A 的凭据给 B，反之亦然。
 
-在对话 A 中：
+### 5.1 对话 A 分配 Issue
 
-7. 调用 `workspace.sync`：`pending_responses` 中应有对话 B 的问题。
-8. 调用 `issue.reply`，`reply_to_message_id` 填问题的 `message_id`，回答问题。
-9. 再调用 `workspace.sync`：待回复列表应为空。
-10. 调用 `issue.update`，`action="accept"`（负面检查）：应返回 `scope_denied`，因为对话 A 不是 owner。
+在**对话 A** 中，让它调用 `issue.create`，参数如下（把尖括号内容替换掉）：
 
-在管理界面：
+```json
+{
+  "session_capability": "<A 的 session_capability>",
+  "owner_actor_id": "<B 的 actor_id>",
+  "reviewer_actor_id": "<Dana 的 actor_id>",
+  "title": "Paged items endpoint",
+  "goal": "The frontend needs a paged list of items.",
+  "acceptance": "GET /items returns items and next_cursor.",
+  "idempotency_key": "ide-issue-1"
+}
+```
 
-11. **Issues** 页：Acting as 选 Dana，选中该 Issue，点 **approve**。状态变为 `done`。
-12. 在对话 B 中再调用 `issue.update`，`action="accept"`（已完成的 Issue）：应返回 `invalid_transition`。
+期望：`isError` 为 false；`status` 为 `open`；`version` 为 1；`assignment_version` 为 1。记下返回的 `issue_id`，下面称为 **ISSUE**。
+
+### 5.2 对话 A 确认自己收不到 B 的通知
+
+在**对话 A** 中调用 `workspace.sync`，参数只有 `session_capability`。
+
+期望：`inbox.items` 中没有 `issue_id` 等于 ISSUE 的条目。
+
+### 5.3 对话 B 收到分配通知
+
+在**对话 B** 中调用 `workspace.sync`，参数只有 `session_capability`。
+
+期望：`inbox.items` 中有一条 `kind` 为 `issue.assigned`、`issue_id` 为 ISSUE 的条目；`owned_issues` 中有 ISSUE。
+
+### 5.4 对话 B 接受 Issue
+
+在**对话 B** 中调用 `issue.update`：
+
+```json
+{
+  "session_capability": "<B 的 session_capability>",
+  "issue_id": "<ISSUE>",
+  "action": "accept",
+  "expected_version": 1,
+  "expected_assignment_version": 1
+}
+```
+
+期望：`status` 为 `in_progress`；`version` 为 2。
+
+### 5.5 对话 B 提问，要求 A 回复
+
+在**对话 B** 中调用 `issue.reply`：
+
+```json
+{
+  "session_capability": "<B 的 session_capability>",
+  "issue_id": "<ISSUE>",
+  "body": "Is the cursor opaque or a number?",
+  "mentions": ["<A 的 actor_id>"],
+  "requires_response": true
+}
+```
+
+期望：`isError` 为 false。记下返回的 `message_id`，下面称为 **QID**。
+
+### 5.6 对话 A 看到待回复的问题
+
+在**对话 A** 中调用 `workspace.sync`。
+
+期望：`pending_responses` 中有一条 `message_id` 等于 QID。
+
+### 5.7 对话 A 回复
+
+在**对话 A** 中调用 `issue.reply`：
+
+```json
+{
+  "session_capability": "<A 的 session_capability>",
+  "issue_id": "<ISSUE>",
+  "body": "Opaque string.",
+  "reply_to_message_id": "<QID，去掉引号，写成数字>"
+}
+```
+
+期望：`isError` 为 false。
+
+### 5.8 待回复列表清空
+
+在**对话 A** 中再次调用 `workspace.sync`。
+
+期望：`pending_responses` 为空数组。
+
+### 5.9 负面检查：A 不是 owner，不能接受
+
+在**对话 A** 中调用 `issue.update`：
+
+```json
+{
+  "session_capability": "<A 的 session_capability>",
+  "issue_id": "<ISSUE>",
+  "action": "accept",
+  "expected_version": 2,
+  "expected_assignment_version": 1
+}
+```
+
+期望：`isError` 为 true，`error.code` 为 `scope_denied`。
+
+### 5.10 B 提交审查
+
+在**对话 B** 中调用 `issue.update`：
+
+```json
+{
+  "session_capability": "<B 的 session_capability>",
+  "issue_id": "<ISSUE>",
+  "action": "submit",
+  "expected_version": 2,
+  "expected_assignment_version": 1
+}
+```
+
+期望：`status` 为 `review`（不是 `done`）；`version` 为 3。
+
+### 5.11 Dana 批准（在管理界面操作，不是在对话里）
+
+1. 打开 http://127.0.0.1:7820/，用令牌登录。
+2. 点击 **Issues** 页签。
+3. 在 **Acting as** 下拉框中选 **Dana (reviewer)**。
+4. 点击表格中的 "Paged items endpoint" 那一行。
+5. 点击 **approve** 按钮。
+
+期望：页面显示 `Status done`；`version` 为 4。
+
+### 5.12 负面检查：已完成的 Issue 不能再接受
+
+在**对话 B** 中调用 `issue.update`：
+
+```json
+{
+  "session_capability": "<B 的 session_capability>",
+  "issue_id": "<ISSUE>",
+  "action": "accept",
+  "expected_version": 4,
+  "expected_assignment_version": 1
+}
+```
+
+期望：`isError` 为 true，`error.code` 为 `invalid_transition`。
+
+完成 5.1 到 5.12 后，进入第 6 节（接班）。
 
 ## 6. 接班（对话 B 到对话 C）
 
