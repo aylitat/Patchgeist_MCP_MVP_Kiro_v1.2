@@ -61,11 +61,20 @@ export function createPatchgeistServer(services: Services, options: PatchgeistSe
     sessionCapability: string | undefined,
     body: (caller: ResolvedActor) => { result: ToolResult; subject?: Subject },
   ): Promise<ToolResult> =>
-    guard(audit, transport, tool, () => {
-      const caller = resolveCaller(identity, sessionCapability, ctx.http?.authInfo?.token);
-      const outcome = body(caller);
-      return { result: outcome.result, subject: outcome.subject ?? { actorId: caller.actorId, appSessionId: caller.appSessionId } };
-    });
+    {
+      let caller: ResolvedActor | undefined;
+      return guard(
+        audit,
+        transport,
+        tool,
+        () => {
+          caller = resolveCaller(identity, sessionCapability, ctx.http?.authInfo?.token);
+          const outcome = body(caller);
+          return { result: outcome.result, subject: outcome.subject ?? { actorId: caller.actorId, appSessionId: caller.appSessionId } };
+        },
+        () => (caller ? { actorId: caller.actorId, appSessionId: caller.appSessionId } : undefined),
+      );
+    };
 
   // ----- identity -----
 
@@ -530,14 +539,22 @@ function topicOut(topic: TopicRecord): Record<string, unknown> {
 }
 
 /** Converts domain errors into isError tool results and records one audit line either way. */
-async function guard(audit: AuditSink, transport: Transport, tool: string, fn: () => Outcome): Promise<ToolResult> {
+async function guard(
+  audit: AuditSink,
+  transport: Transport,
+  tool: string,
+  fn: () => Outcome,
+  callerOnError?: () => Subject | undefined,
+): Promise<ToolResult> {
   try {
     const outcome = fn();
     audit.record(auditEntry(transport, tool, 'ok', outcome.subject));
     return outcome.result;
   } catch (error) {
     if (error instanceof DomainError) {
-      audit.record(auditEntry(transport, tool, 'error', { errorCode: error.code }));
+      // A refused call still names the caller when the caller was resolved, so the audit trail shows who made it.
+      const caller = callerOnError?.();
+      audit.record(auditEntry(transport, tool, 'error', { errorCode: error.code, actorId: caller?.actorId, appSessionId: caller?.appSessionId }));
       const body = { error: { code: error.code, message: error.message } };
       return {
         isError: true,

@@ -71,7 +71,23 @@ describe('T01 audit log (HTTP transport)', () => {
     assert.equal(raw.includes(invite.code), false, 'audit must not contain invite codes');
     assert.equal(raw.includes(capability), false, 'audit must not contain session capabilities');
   });
-});
+  it('names the caller on a refused call that had a valid capability', async () => {
+    const invite = ws.admin.createInvitation({ projectId: ws.projectId, roleId: ws.backendRoleId });
+    const { client } = await connectHttpClient(host.url, 'audit-refused');
+    const joined = await callTool(client, 'workspace.join', { invite_code: invite.code, display_name: 'Refuser' });
+    const capability = joined.data['session_capability'] as string;
+    const created = await callTool(client, 'issue.create', { session_capability: capability, title: 'Audit me', goal: 'g', acceptance: 'a' });
+    const issueId = created.data['issue_id'] as string;
+    const stale = await callTool(client, 'issue.update', { session_capability: capability, issue_id: issueId, action: 'accept', expected_version: 99, expected_assignment_version: 1 });
+    assert.equal(stale.isError, true);
+    await client.close();
+
+    const refused = readAudit(auditPath).find((e) => e.tool === 'issue.update' && e.outcome === 'error' && e.error_code === 'version_conflict');
+    assert.ok(refused, 'the refused update is recorded');
+    assert.equal(refused.actor_id, joined.data['actor_id'], 'the refusal names the caller');
+    assert.equal(refused.app_session_id, joined.data['app_session_id']);
+    assert.equal(readFileSync(auditPath, 'utf8').includes(capability), false, 'the capability itself is never logged');
+  });});
 
 describe('T01 audit log (stdio, one process per launch)', () => {
   let ws: TestWorkspace;
