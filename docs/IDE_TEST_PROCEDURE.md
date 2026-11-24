@@ -175,7 +175,9 @@
 
 期望：`pending_responses` 为空数组。
 
-### 5.9 负面检查：A 不是 owner，不能接受
+### 5.9 负面检查：A 不是 owner，不能提交
+
+说明：此时 Issue 处于 `in_progress`。`accept` 只在 `open` 下合法，用它测试会得到 `invalid_transition`，测不到权限。这里改用 `submit`：它在 `in_progress` 下合法，且只有 owner 能做。
 
 在**对话 A** 中调用 `issue.update`：
 
@@ -183,7 +185,7 @@
 {
   "session_capability": "<A 的 session_capability>",
   "issue_id": "<ISSUE>",
-  "action": "accept",
+  "action": "submit",
   "expected_version": 2,
   "expected_assignment_version": 1
 }
@@ -237,7 +239,12 @@
 
 ## 6. 接班（对话 B 到对话 C）
 
-1. 让对话 A 再创建第二个 Issue（`owner_actor_id` 填对话 B）。然后在对话 B 中接受它（`accept`），并用 `issue.reply` 留一条说明。
+1. 让对话 A 再创建第二个 Issue（`owner_actor_id` 填对话 B，`reviewer_actor_id` 填 Dana），记下 `issue_id`（下称 ISSUE2）。
+   - 之后检查：`version` 为 1，`assignment_version` 为 1。
+2. 在对话 B 中接受 ISSUE2：`issue.update`，`action="accept"`，`expected_version=1`，`expected_assignment_version=1`。期望 `status` 为 `in_progress`，`version` 为 2。
+3. 在对话 B 中给 ISSUE2 留一条说明：`issue.reply`，`issue_id` 为 ISSUE2，`body` 为 "My note before leaving."。
+   - 没有这一步，第 5 步第 3 项无法检查，因为接班后没有前任的消息可读。
+4. 以上三步都确认后，再执行下面的第 2 步。
 2. **Invitations** 页的 **Takeover** 区：选前任 = 对话 B 的 Actor，勾选第二个 Issue，角色选 `Frontend`，点 **Create takeover code**。
 3. 新开一个 Kiro 对话（对话 C），用接班邀请码调用 `workspace.join`，`mode="takeover"`。返回的 `handoff.issues` 应包含第二个 Issue，`from_actor_id` 为对话 B。
 4. 在对话 B 中调用 `issue.update` 对第二个 Issue 执行 `block`（用旧的 `expected_assignment_version`）：应返回 `scope_denied`。
