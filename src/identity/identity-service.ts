@@ -140,6 +140,26 @@ export class IdentityService {
   }
 
   /**
+   * Administrative operation. Replaces a role's permissions. Takes effect at the next
+   * check, for every Actor in the role. The previous and new sets are recorded as an event.
+   */
+  setRolePermissions(projectId: string, roleId: string, permissions: readonly Permission[]): string[] {
+    this.requireRole(projectId, roleId);
+    const granted = [...new Set(permissions)];
+    for (const p of granted) {
+      if (!PERMISSIONS.includes(p)) throw new DomainError('invalid_input', `Unknown permission ${p}.`);
+    }
+    return withImmediateTransaction(this.db, () => {
+      const before = (this.db.prepare('SELECT permissions FROM roles WHERE id = ?').get(roleId) as { permissions: string }).permissions;
+      const now = this.iso();
+      this.db.prepare('UPDATE roles SET permissions = ? WHERE id = ?').run(JSON.stringify(granted), roleId);
+      this.db
+        .prepare('INSERT INTO events (project_id, actor_id, type, payload, created_at) VALUES (?, NULL, ?, ?, ?)')
+        .run(projectId, 'role.permissions_changed', JSON.stringify({ role_id: roleId, before: JSON.parse(before), after: granted }), now);
+      return granted;
+    });
+  }
+  /**
    * Administrative operation. Creates a human Actor for a person who works in the
    * Web UI. Humans hold no session capability. They act only through the admin
    * API, which the operator protects with the admin token. They cannot own issues.

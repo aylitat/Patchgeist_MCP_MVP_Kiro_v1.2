@@ -194,6 +194,14 @@ async function route(request: Request, url: URL, services: Services): Promise<Re
     }
   }
 
+  const roleRoute = /^\/api\/roles\/([^/]+)$/.exec(path);
+  if (method === 'PATCH' && roleRoute) {
+    const body = await readJson(request);
+    const permissions = strArray(body, 'permissions') as Permission[];
+    const granted = services.identity.setRolePermissions(str(body, 'projectId'), roleRoute[1] as string, permissions);
+    return json(200, { id: roleRoute[1], permissions: granted });
+  }
+
   if (method === 'GET' && path === '/api/proposals') {
     const actorId = requiredParam(url, 'actorId');
     const page = services.proposals.list({ actorId, cursor: url.searchParams.get('cursor') ?? undefined, limit: optionalInt(url.searchParams.get('limit')) });

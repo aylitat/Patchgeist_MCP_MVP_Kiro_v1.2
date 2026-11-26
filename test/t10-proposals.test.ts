@@ -270,3 +270,56 @@ describe('T10 proposals over MCP and the admin API', () => {
     }
   });
 });
+
+describe('T10 role permissions can be changed by the administrator, and the change takes effect at once', () => {
+  let ws: TestWorkspace;
+  let host: RunningHttpHost;
+  const ADMIN = 'role-perm-admin-token-0123456789abcdef';
+
+  before(async () => {
+    ws = createTestWorkspace();
+    host = await startHttpHost({ db: ws.db, adminToken: ADMIN });
+  });
+
+  after(async () => {
+    await host.close();
+    ws.close();
+  });
+
+  async function patch(roleId: string, body: unknown, token = ADMIN): Promise<{ status: number; json: Record<string, unknown> }> {
+    const response = await fetch(`${host.baseUrl}/api/roles/${roleId}`, {
+      method: 'PATCH',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return { status: response.status, json: (await response.json()) as Record<string, unknown> };
+  }
+
+  it('grants propose to an existing role, so its members can file proposals straight away, and records the change', async () => {
+    const role = ws.admin.createRole(ws.projectId, 'Ops', 'Operations.');
+    const member = ws.admin.join({ inviteCode: ws.admin.createInvitation({ projectId: ws.projectId, roleId: role }).code, displayName: 'Ops agent' }).actorId;
+    const services = createServices(ws.db);
+    expectCode(() => services.proposals.request({ actorId: member, kind: 'invite.new', payload: { roleId: ws.backendRoleId } }), 'scope_denied');
+
+    const changed = await patch(role, { projectId: ws.projectId, permissions: ['propose'] });
+    assert.equal(changed.status, 200);
+    assert.deepEqual(changed.json['permissions'], ['propose']);
+    const filed = services.proposals.request({ actorId: member, kind: 'invite.new', payload: { roleId: ws.backendRoleId } });
+    assert.equal(filed.status, 'pending');
+
+    const event = ws.db.prepare("SELECT payload FROM events WHERE type = 'role.permissions_changed' ORDER BY id DESC LIMIT 1").get() as { payload: string };
+    assert.deepEqual(JSON.parse(event.payload), { role_id: role, before: [], after: ['propose'] });
+  });
+
+  it('refuses an unknown permission with 400, and a role from another project with 404', async () => {
+    const role = ws.admin.createRole(ws.projectId, 'Strict', 'x');
+    assert.equal((await patch(role, { projectId: ws.projectId, permissions: ['fly'] })).status, 400);
+    const other = ws.admin.createProject('Elsewhere');
+    assert.equal((await patch(role, { projectId: other, permissions: ['approve'] })).status, 404);
+  });
+
+  it('refuses the change without the admin token', async () => {
+    const role = ws.admin.createRole(ws.projectId, 'Guarded', 'x');
+    assert.equal((await patch(role, { projectId: ws.projectId, permissions: ['approve'] }, 'wrong-token-value-000000000000')).status, 401);
+  });
+});
