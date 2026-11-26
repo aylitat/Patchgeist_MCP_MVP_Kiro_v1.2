@@ -265,7 +265,8 @@ function projectOverview(services: Services, projectId: string): Record<string, 
   const project = db.prepare('SELECT id, name FROM projects WHERE id = ?').get(projectId) as { id: string; name: string } | undefined;
   if (!project) throw new DomainError('not_found', 'Project not found.');
 
-  const roles = db.prepare('SELECT id, name, profile FROM roles WHERE project_id = ? ORDER BY name').all(projectId) as { id: string; name: string; profile: string }[];
+  const roleRows = db.prepare('SELECT id, name, profile, permissions FROM roles WHERE project_id = ? ORDER BY name').all(projectId) as { id: string; name: string; profile: string; permissions: string }[];
+  const roles = roleRows.map((r) => ({ id: r.id, name: r.name, profile: r.profile, permissions: JSON.parse(r.permissions) as string[] }));
   const actors = db
     .prepare(
       `SELECT a.id, a.display_name, a.kind, a.status, r.name AS role_name,

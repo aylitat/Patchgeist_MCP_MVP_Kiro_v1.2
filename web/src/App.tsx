@@ -4,17 +4,19 @@ import { ActivityPage } from './ActivityPage';
 import { InboxPage } from './InboxPage';
 import { InvitePage } from './InvitePage';
 import { IssuesPage } from './IssuesPage';
+import { ApprovalsPage } from './ApprovalsPage';
 import { TeamPage } from './TeamPage';
 import { TopicsPage } from './TopicsPage';
 import type { Overview, Project } from './types';
 
-type Tab = 'team' | 'invite' | 'issues' | 'topics' | 'inbox' | 'activity';
+type Tab = 'team' | 'invite' | 'issues' | 'topics' | 'approvals' | 'inbox' | 'activity';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'team', label: 'Team' },
   { id: 'invite', label: 'Invitations' },
   { id: 'issues', label: 'Issues' },
   { id: 'topics', label: 'Topics' },
+  { id: 'approvals', label: 'Approvals' },
   { id: 'inbox', label: 'Inbox' },
   { id: 'activity', label: 'Activity' },
 ];
@@ -126,6 +128,7 @@ export function App() {
           {tab === 'invite' && <InvitePage overview={overview} onError={handleError} />}
           {tab === 'issues' && <IssuesPage overview={overview} onChanged={refresh} onError={handleError} />}
           {tab === 'topics' && <TopicsPage overview={overview} onChanged={refresh} onError={handleError} />}
+          {tab === 'approvals' && <ApprovalsPage overview={overview} onError={handleError} />}
           {tab === 'inbox' && <InboxPage overview={overview} onError={handleError} />}
           {tab === 'activity' && <ActivityPage projectId={projectId} onError={handleError} />}
         </main>

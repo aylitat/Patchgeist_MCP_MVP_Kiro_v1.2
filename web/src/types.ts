@@ -1,13 +1,30 @@
-export interface Project {
+﻿export interface Project {
   id: string;
   name: string;
   createdAt?: string;
 }
 
+export type Permission = 'propose' | 'approve';
+
 export interface Role {
   id: string;
   name: string;
   profile: string;
+  permissions: Permission[];
+}
+
+export interface Proposal {
+  id: string;
+  kind: 'invite.new' | 'invite.takeover' | 'task.dispatch';
+  status: 'pending' | 'approved' | 'rejected' | 'executed' | 'claimed';
+  requestedByActorId: string;
+  decidedByActorId: string | null;
+  decisionReason: string | null;
+  payload: Record<string, unknown>;
+  result: Record<string, unknown> | null;
+  createdAt: string;
+  decidedAt: string | null;
+  claimedAt: string | null;
 }
 
 export interface Member {

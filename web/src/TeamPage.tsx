@@ -1,6 +1,11 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { api } from './api';
-import type { Overview } from './types';
+import type { Overview, Permission } from './types';
+
+const PERMISSION_HELP: Record<Permission, string> = {
+  propose: 'May file proposals for invitations, takeovers and task dispatch.',
+  approve: 'May approve or reject proposals. Cannot decide a proposal they filed.',
+};
 
 interface Props {
   overview: Overview;
@@ -11,6 +16,7 @@ interface Props {
 export function TeamPage({ overview, onChanged, onError }: Props) {
   const [roleName, setRoleName] = useState('');
   const [roleProfile, setRoleProfile] = useState('');
+  const [rolePermissions, setRolePermissions] = useState<Permission[]>([]);
   const [humanName, setHumanName] = useState('');
   const [humanRole, setHumanRole] = useState(overview.roles[0]?.id ?? '');
 
@@ -22,6 +28,7 @@ export function TeamPage({ overview, onChanged, onError }: Props) {
           <tr>
             <th>Role</th>
             <th>Profile</th>
+            <th>Permissions</th>
           </tr>
         </thead>
         <tbody>
@@ -29,6 +36,7 @@ export function TeamPage({ overview, onChanged, onError }: Props) {
             <tr key={r.id}>
               <td>{r.name}</td>
               <td>{r.profile}</td>
+              <td>{r.permissions.length > 0 ? r.permissions.join(', ') : 'none'}</td>
             </tr>
           ))}
         </tbody>
@@ -38,9 +46,10 @@ export function TeamPage({ overview, onChanged, onError }: Props) {
         onSubmit={async (e) => {
           e.preventDefault();
           try {
-            await api('POST', '/api/roles', { projectId: overview.project.id, name: roleName, profile: roleProfile });
+            await api('POST', '/api/roles', { projectId: overview.project.id, name: roleName, profile: roleProfile, permissions: rolePermissions });
             setRoleName('');
             setRoleProfile('');
+            setRolePermissions([]);
             onChanged();
           } catch (err) {
             onError(err);
@@ -50,6 +59,19 @@ export function TeamPage({ overview, onChanged, onError }: Props) {
         <h3>New role</h3>
         <input value={roleName} onChange={(e) => setRoleName(e.target.value)} placeholder="Name, e.g. QA" maxLength={40} required />
         <textarea value={roleProfile} onChange={(e) => setRoleProfile(e.target.value)} placeholder="What this role owns" maxLength={4000} rows={3} required />
+        <fieldset>
+          <legend>Permissions</legend>
+          {(Object.keys(PERMISSION_HELP) as Permission[]).map((p) => (
+            <label key={p} className="check" title={PERMISSION_HELP[p]}>
+              <input
+                type="checkbox"
+                checked={rolePermissions.includes(p)}
+                onChange={(e) => setRolePermissions((cur) => (e.target.checked ? [...cur, p] : cur.filter((x) => x !== p)))}
+              />
+              {p} <span className="note">{PERMISSION_HELP[p]}</span>
+            </label>
+          ))}
+        </fieldset>
         <button type="submit">Create role</button>
       </form>
 
