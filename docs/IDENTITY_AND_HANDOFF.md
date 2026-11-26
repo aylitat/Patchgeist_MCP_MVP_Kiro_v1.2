@@ -37,6 +37,12 @@ MCP `MCP-Session-Id` 属于传输会话标识；一个 IDE 可能在多个聊天
 4. 旧 AppSession 可以保留只读历史权限以便审计，但其旧的 Owner 写操作与旧 `assignment_version` 的提交会被拒绝。对于多 Issue 接班，仅改变选定范围。
 5. 如果接班和前任提交并发发生，必须通过 SQLite 事务 + 版本校验决定唯一顺序。旧负责人不可以在已接班后追加有效交付。
 
+## 4.1 权限与审批（补充）
+
+- 角色携带权限列表 `propose`、`approve`，存于 `roles.permissions`，每次操作从数据库读取。
+- agent 不能直接生成邀请码或接班码，只能通过提案（`proposal.request`）请求，由拥有 `approve` 的 Actor（人或 AI）审批，且不能审批自己的提案。
+- 审批通过后，邀请码在提案人领取时才创建，并且只返回一次。细节见 `docs/PROPOSAL_AND_APPROVAL.md`。
+
 ## 5. 角色调整与安全
 
 - Actor 的 Role 不应由自身任意修改；由人类或授权管理员审批后更改，记录事件并更新有效权限。Role 更改不应隐式更改 Issue owner。

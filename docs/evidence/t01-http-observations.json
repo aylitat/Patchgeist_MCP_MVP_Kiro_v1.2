@@ -1,5 +1,5 @@
 {
-  "recorded_at": "2026-11-24T15:16:43.172Z",
+  "recorded_at": "2026-11-26T13:48:10.751Z",
   "sdk": "@modelcontextprotocol/server@2.4.0 / @modelcontextprotocol/client@2.4.0",
   "raw_initialize_status": 200,
   "raw_initialize_mcp_session_id_header": null,
@@ -21,6 +21,10 @@
     "inbox.ack",
     "topic.create",
     "topic.get",
-    "topic.reply"
+    "topic.reply",
+    "proposal.request",
+    "proposal.decide",
+    "proposal.claim",
+    "proposal.list"
   ]
 }

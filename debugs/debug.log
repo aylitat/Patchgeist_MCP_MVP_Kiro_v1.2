@@ -1,0 +1,117 @@
+以下是 IDE 测试流程。A 和 B 已入职，ISSUE1 的协作已完成，所以从接班测试开始。
+
+## 0. 开始前
+
+1. 在 Kiro 里断开并重新连接 patchgeist，或重启 Kiro。旧进程仍是旧代码，修复不会生效。
+2. 在 MCP 面板确认能看到 13 个工具。
+3. 打开管理界面 `http://127.0.0.1:7820/`，令牌在 `C:\Users\KKOSGPT\.patchgeist\admin-token.txt`，只粘贴到浏览器，不要粘贴到 Kiro 对话里。
+
+## 1. 身份与 ID
+
+| 名称 | 值 |
+|---|---|
+| 对话 A（slowly，Backend） | `c30d170a-79fc-4438-8d07-5f5a5ea107a8` |
+| 对话 B（dummy，Frontend） | `77c59401-d3e5-4d1a-a745-423c7e1562e4` |
+| Dana（人类，Reviewer） | `ec5d2695-7d77-4328-afb7-f93f98299df8` |
+
+每个对话只使用它自己的 `session_capability`，它只存在于该对话的 join 返回结果中。不要复制给其他对话。
+
+## 2. 接班测试
+
+**2.1 对话 A 创建 ISSUE3**（owner 为 B，reviewer 为 Dana）
+
+工具 `issue.create`：
+
+```json
+{
+  "session_capability": "<A 的凭据>",
+  "owner_actor_id": "77c59401-d3e5-4d1a-a745-423c7e1562e4",
+  "reviewer_actor_id": "ec5d2695-7d77-4328-afb7-f93f98299df8",
+  "title": "Retry policy",
+  "goal": "Define retries for the client.",
+  "acceptance": "Retry rules are written down.",
+  "idempotency_key": "ide-issue-3"
+}
+```
+
+期望：`isError` 为 false，`version` 为 1，`assignment_version` 为 1。记下 `issue_id`，称为 **ISSUE3**。
+
+**2.2 对话 B 接受 ISSUE3**
+
+工具 `issue.update`：
+
+```json
+{ "session_capability": "<B 的凭据>", "issue_id": "<ISSUE3>", "action": "accept", "expected_version": 1, "expected_assignment_version": 1 }
+```
+
+期望：`status` 为 `in_progress`，`version` 为 2。
+
+**2.3 对话 B 留下说明**
+
+工具 `issue.reply`：
+
+```json
+{ "session_capability": "<B 的凭据>", "issue_id": "<ISSUE3>", "body": "My note before leaving." }
+```
+
+期望：`isError` 为 false。
+
+**2.4 生成接班码**（管理界面）
+
+Invitations 页 → Takeover 区：前任选 Actor B（Bob / dummy），勾选 ISSUE3，角色选 Frontend，点 **Create takeover code**。接班码只显示一次。
+
+**2.5 新开对话 D 接班**
+
+在新 Kiro 对话中调用 `workspace.join`：
+
+```json
+{ "invite_code": "<接班码>", "mode": "takeover", "display_name": "Carol (successor)", "client_label": "对话 D" }
+```
+
+期望：`isError` 为 false；返回的 `handoff.issues` 包含 ISSUE3，且 `from_actor_id` 为 B 的 ID。记下对话 D 的 `session_capability`，只在对话 D 中使用。
+
+**2.6 越权检查：B 不能再操作 ISSUE3**
+
+在**对话 B** 中调用 `issue.update`：
+
+```json
+{ "session_capability": "<B 的凭据>", "issue_id": "<ISSUE3>", "action": "block", "expected_version": 3, "expected_assignment_version": 1 }
+```
+
+期望：`isError` 为 true，`error.code` 为 `scope_denied`。
+
+**2.7 对话 D 读到 B 的历史**
+
+在**对话 D** 中调用 `issue.get`，参数 `session_capability` 用对话 D 的凭据，`issue_id` 为 ISSUE3。
+
+期望：`messages.items` 中有内容为 "My note before leaving." 的消息，`author_actor_id` 为 B 的 ID。
+
+**2.8 对话 D 正常操作**
+
+在**对话 D** 中调用 `issue.update`：
+
+```json
+{ "session_capability": "<D 的凭据>", "issue_id": "<ISSUE3>", "action": "block", "expected_version": 3, "expected_assignment_version": 2 }
+```
+
+期望：`status` 为 `blocked`，`version` 为 4。
+
+## 3. 通过标准
+
+| 编号 | 检查 | 期望 |
+|---|---|---|
+| T-1 | 2.1 创建 ISSUE3 | 成功，owner 为 B |
+| T-2 | 2.2 B 接受 | `in_progress` |
+| T-3 | 2.5 对话 D 接班 | 新 `actor_id`，`handoff` 含 ISSUE3 |
+| T-4 | 2.6 B 越权 | `scope_denied` |
+| T-5 | 2.7 D 读历史 | B 的说明作者仍为 B |
+| T-6 | 2.8 D 操作 | `blocked`，版本 4 |
+| T-7 | 审计日志中 2.6 的拒绝记录 | 带有 B 的 `actor_id` |
+
+## 4. 需要返回给我的内容
+
+- 每一步的结果（通过或失败），失败时附错误码；
+- ISSUE3 的 `issue_id`；
+- 审计日志 `C:\Users\KKOSGPT\.patchgeist\audit.jsonl` 中，本次测试时间段的相关行（不含凭据）。
+
+我会核对数据库和审计日志，并给出结论。

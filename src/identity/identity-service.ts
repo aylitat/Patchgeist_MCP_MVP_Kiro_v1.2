@@ -11,6 +11,10 @@ const TERMINAL_STATUSES = new Set(['done', 'cancelled']);
 
 export type JoinMode = 'new' | 'takeover';
 
+/** Permissions a role may hold. propose lets an Actor file proposals; pprove lets it decide them. */
+export const PERMISSIONS = ['propose', 'approve'] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
 export interface IdentityServiceOptions {
   readonly now?: () => Date;
   readonly sessionTtlMs?: number;
@@ -122,12 +126,16 @@ export class IdentityService {
   }
 
   /** Administrative operation. Not exposed as an MCP tool. */
-  createRole(projectId: string, name: string, profile: string): string {
+  createRole(projectId: string, name: string, profile: string, permissions: readonly Permission[] = []): string {
     this.requireProject(projectId);
+    const granted = [...new Set(permissions)];
+    for (const p of granted) {
+      if (!PERMISSIONS.includes(p)) throw new DomainError('invalid_input', `Unknown permission .`);
+    }
     const id = randomUUID();
     this.db
-      .prepare('INSERT INTO roles (id, project_id, name, profile, created_at) VALUES (?, ?, ?, ?, ?)')
-      .run(id, projectId, requireText(name, 'role name', 40), requireText(profile, 'role profile', 4000), this.iso());
+      .prepare('INSERT INTO roles (id, project_id, name, profile, permissions, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(id, projectId, requireText(name, 'role name', 40), requireText(profile, 'role profile', 4000), JSON.stringify(granted), this.iso());
     return id;
   }
 

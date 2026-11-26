@@ -51,6 +51,7 @@ describe('T01 identity isolation over Streamable HTTP (real MCP SDK client)', ()
     const { tools } = await client.listTools();
     assert.deepEqual(tools.map((tool) => tool.name).sort(), [
       'inbox.ack', 'issue.add_dependency', 'issue.create', 'issue.get', 'issue.reply', 'issue.update',
+      'proposal.claim', 'proposal.decide', 'proposal.list', 'proposal.request',
       'topic.create', 'topic.get', 'topic.reply', 'workspace.join', 'workspace.members', 'workspace.sync', 'workspace.whoami',
     ]);
     for (const tool of tools) {

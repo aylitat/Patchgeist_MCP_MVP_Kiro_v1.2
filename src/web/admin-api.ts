@@ -2,6 +2,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { clampLimit, parseCursor, toPage } from '../db/pagination.js';
 import { DomainError, type ErrorCode } from '../identity/errors.js';
+import type { Permission } from '../identity/identity-service.js';
+import type { ProposalRecord } from '../work/proposal-service.js';
 import type { Services } from '../services.js';
 import { syncActor } from '../work/inbox.js';
 import type { IssueAction, IssueRecord, IssueView } from '../work/issue-service.js';
@@ -86,7 +88,8 @@ async function route(request: Request, url: URL, services: Services): Promise<Re
 
   if (method === 'POST' && path === '/api/roles') {
     const body = await readJson(request);
-    const id = services.identity.createRole(str(body, 'projectId'), str(body, 'name'), str(body, 'profile'));
+    const permissions = body['permissions'] === undefined ? [] : strArray(body, 'permissions');
+    const id = services.identity.createRole(str(body, 'projectId'), str(body, 'name'), str(body, 'profile'), permissions as Permission[]);
     return json(201, { id });
   }
 
@@ -191,6 +194,21 @@ async function route(request: Request, url: URL, services: Services): Promise<Re
     }
   }
 
+  if (method === 'GET' && path === '/api/proposals') {
+    const actorId = requiredParam(url, 'actorId');
+    const page = services.proposals.list({ actorId, cursor: url.searchParams.get('cursor') ?? undefined, limit: optionalInt(url.searchParams.get('limit')) });
+    return json(200, { items: page.items.map(proposalJson), nextCursor: page.nextCursor });
+  }
+
+  const decideRoute = /^\/api\/proposals\/([^/]+)\/decide$/.exec(path);
+  if (method === 'POST' && decideRoute) {
+    const body = await readJson(request);
+    const decision = str(body, 'decision');
+    if (decision !== 'approve' && decision !== 'reject') throw new ApiError(400, 'invalid_input', 'decision must be approve or reject.');
+    const reason = typeof body['reason'] === 'string' ? (body['reason'] as string) : undefined;
+    const decided = services.proposals.decide({ actorId: str(body, 'actorId'), proposalId: decideRoute[1] as string, decision, reason });
+    return json(200, proposalJson(decided));
+  }
   const inbox = /^\/api\/actors\/([^/]+)\/inbox$/.exec(path);
   if (method === 'GET' && inbox) {
     const actorId = inbox[1] as string;
@@ -324,6 +342,21 @@ function issueViewJson(view: IssueView): Record<string, unknown> {
   return issueJson(view);
 }
 
+function proposalJson(p: ProposalRecord): Record<string, unknown> {
+  return {
+    id: p.id,
+    kind: p.kind,
+    status: p.status,
+    requestedByActorId: p.requestedByActorId,
+    decidedByActorId: p.decidedByActorId,
+    decisionReason: p.decisionReason,
+    payload: p.payload,
+    result: p.result,
+    createdAt: p.createdAt,
+    decidedAt: p.decidedAt,
+    claimedAt: p.claimedAt,
+  };
+}
 function topicJson(t: TopicRecord): Record<string, unknown> {
   return {
     id: t.id,

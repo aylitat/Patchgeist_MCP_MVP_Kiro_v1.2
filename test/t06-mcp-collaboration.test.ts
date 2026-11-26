@@ -1,4 +1,4 @@
-import { after, before, describe, it } from 'node:test';
+﻿import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/client';
 import { IdentityService } from '../src/identity/identity-service.js';
@@ -39,6 +39,7 @@ describe('T06 MCP collaboration between independent chats', () => {
     const names = tools.map((t) => t.name).sort();
     assert.deepEqual(names, [
       'inbox.ack', 'issue.add_dependency', 'issue.create', 'issue.get', 'issue.reply', 'issue.update',
+      'proposal.claim', 'proposal.decide', 'proposal.list', 'proposal.request',
       'topic.create', 'topic.get', 'topic.reply', 'workspace.join', 'workspace.members', 'workspace.sync', 'workspace.whoami',
     ]);
     for (const tool of tools) assert.equal(tool.inputSchema.additionalProperties, false, tool.name);

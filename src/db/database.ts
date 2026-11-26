@@ -1,4 +1,4 @@
-import { DatabaseSync } from 'node:sqlite';
+﻿import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -205,6 +205,30 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX events_project_id ON events (project_id, id);
     `,
   },
+  {
+    version: 3,
+    name: 'proposals',
+    sql: `
+      -- Requests that a decision-maker must approve before the server acts. There is no expiry.
+      -- Invitation codes are created when the requester claims an approved proposal, so no secret is stored here.
+      CREATE TABLE proposals (
+        id                    TEXT PRIMARY KEY,
+        project_id            TEXT NOT NULL REFERENCES projects(id),
+        kind                  TEXT NOT NULL CHECK (kind IN ('invite.new', 'invite.takeover', 'task.dispatch')),
+        requested_by_actor_id TEXT NOT NULL REFERENCES actors(id),
+        payload               TEXT NOT NULL,
+        status                TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'rejected', 'executed', 'claimed')),
+        decided_by_actor_id   TEXT REFERENCES actors(id),
+        decision_reason       TEXT,
+        result                TEXT,
+        created_at            TEXT NOT NULL,
+        decided_at            TEXT,
+        claimed_at            TEXT,
+        CHECK (decided_by_actor_id IS NULL OR decided_by_actor_id <> requested_by_actor_id)
+      );
+      CREATE INDEX proposals_project_status ON proposals (project_id, status, created_at);
+    `,
+  },
 ];
 
 /**
@@ -252,6 +276,8 @@ function readUserVersion(db: DatabaseSync): number {
 
 /** Runs `fn` inside BEGIN IMMEDIATE, so the write lock is taken before any read. */
 export function withImmediateTransaction<T>(db: DatabaseSync, fn: () => T): T {
+  // Already inside a transaction: the outer caller owns commit and rollback, so run inline.
+  if (db.isTransaction) return fn();
   db.exec('BEGIN IMMEDIATE;');
   try {
     const result = fn();

@@ -52,7 +52,7 @@ export function createPatchgeistServer(services: Services, options: PatchgeistSe
   const server = new McpServer({ name: 'patchgeist', version: '0.0.1' });
   const audit = options.audit ?? NO_AUDIT;
   const transport = options.transport;
-  const { identity, issues, messages, db } = services;
+  const { identity, issues, messages, proposals, db } = services;
 
   /** Resolves the caller, runs the body, and records one audit line. */
   const run = (
@@ -462,6 +462,102 @@ export function createPatchgeistServer(services: Services, options: PatchgeistSe
       })),
   );
 
+  // ----- proposals: request, decide, claim, list -----
+
+  server.registerTool(
+    'proposal.request',
+    {
+      title: 'Request approval',
+      description:
+        'Ask a decision-maker to approve an action. Nothing happens until someone with approve permission approves it. ' +
+        'kind is one of: invite.new (needs role_id), invite.takeover (needs role_id, from_actor_id, issue_ids), ' +
+        'task.dispatch (needs owner_actor_id, title, goal, acceptance; reviewer_actor_id optional). ' +
+        'Optional for invites: ttl_minutes. Proposals do not expire. Requires propose permission.',
+      inputSchema: z
+        .object({
+          session_capability: capability,
+          kind: z.enum(['invite.new', 'invite.takeover', 'task.dispatch']),
+          role_id: z.string().min(1).max(64).optional(),
+          from_actor_id: z.string().min(1).max(64).optional(),
+          issue_ids: z.array(z.string().min(1).max(64)).min(1).max(50).optional(),
+          ttl_minutes: z.number().int().min(1).max(10080).optional(),
+          owner_actor_id: z.string().min(1).max(64).optional(),
+          reviewer_actor_id: z.string().min(1).max(64).optional(),
+          title: z.string().min(1).max(200).optional(),
+          goal: z.string().min(1).max(4000).optional(),
+          acceptance: z.string().min(1).max(4000).optional(),
+        })
+        .strict(),
+      annotations: { readOnlyHint: false, idempotentHint: false },
+    },
+    async (args, ctx) =>
+      run('proposal.request', ctx, args.session_capability, (caller) => {
+        const payload = proposalPayloadFromArgs(args);
+        return { result: ok(proposalOut(proposals.request({ actorId: caller.actorId, kind: args.kind, payload }))) };
+      }),
+  );
+
+  server.registerTool(
+    'proposal.decide',
+    {
+      title: 'Decide proposal',
+      description:
+        'Approve or reject a proposal. You must hold approve permission, and you cannot decide your own proposal. ' +
+        'Dispatched tasks are created at approval time.',
+      inputSchema: z
+        .object({
+          session_capability: capability,
+          proposal_id: z.string().min(1).max(64),
+          decision: z.enum(['approve', 'reject']),
+          reason: z.string().max(500).optional(),
+        })
+        .strict(),
+      annotations: { readOnlyHint: false, idempotentHint: false },
+    },
+    async (args, ctx) =>
+      run('proposal.decide', ctx, args.session_capability, (caller) => ({
+        result: ok(proposalOut(proposals.decide({ actorId: caller.actorId, proposalId: args.proposal_id, decision: args.decision, reason: args.reason }))),
+      })),
+  );
+
+  server.registerTool(
+    'proposal.claim',
+    {
+      title: 'Claim approved invitation',
+      description:
+        'For an approved invite.new or invite.takeover proposal you filed: create the invitation and receive its code once. ' +
+        'Give the code only to the chat that will join. Only the requester may claim, and only once.',
+      inputSchema: z.object({ session_capability: capability, proposal_id: z.string().min(1).max(64) }).strict(),
+      annotations: { readOnlyHint: false, idempotentHint: false },
+    },
+    async (args, ctx) =>
+      run('proposal.claim', ctx, args.session_capability, (caller) => {
+        const claimed = proposals.claim({ actorId: caller.actorId, proposalId: args.proposal_id });
+        return {
+          result: ok({
+            proposal: proposalOut(claimed.proposal),
+            invite_code: claimed.inviteCode,
+            expires_at: claimed.expiresAt,
+          }),
+        };
+      }),
+  );
+
+  server.registerTool(
+    'proposal.list',
+    {
+      title: 'List proposals',
+      description: 'List proposals in your project, oldest first, one page at a time. Approvers see all of them; anyone else sees their own.',
+      inputSchema: z.object({ session_capability: capability, cursor, limit: pageLimit }).strict(),
+      annotations: { readOnlyHint: true },
+    },
+    async (args, ctx) =>
+      run('proposal.list', ctx, args.session_capability, (caller) => {
+        const page = proposals.list({ actorId: caller.actorId, cursor: args.cursor, limit: args.limit });
+        return { result: ok({ items: page.items.map(proposalOut), next_cursor: page.nextCursor }) };
+      }),
+  );
+
   return server;
 }
 
@@ -524,6 +620,51 @@ function messageOut(message: MessageRecord): Record<string, unknown> {
     requires_response: message.requiresResponse,
     reply_to_message_id: message.replyToMessageId,
     created_at: message.createdAt,
+  };
+}
+
+/** Maps the snake_case tool arguments of proposal.request onto the service payload for each kind. */
+function proposalPayloadFromArgs(args: {
+  kind: 'invite.new' | 'invite.takeover' | 'task.dispatch';
+  role_id?: string | undefined;
+  from_actor_id?: string | undefined;
+  issue_ids?: string[] | undefined;
+  ttl_minutes?: number | undefined;
+  owner_actor_id?: string | undefined;
+  reviewer_actor_id?: string | undefined;
+  title?: string | undefined;
+  goal?: string | undefined;
+  acceptance?: string | undefined;
+}): Record<string, unknown> {
+  if (args.kind === 'task.dispatch') {
+    return {
+      ownerActorId: args.owner_actor_id,
+      reviewerActorId: args.reviewer_actor_id,
+      title: args.title,
+      goal: args.goal,
+      acceptance: args.acceptance,
+    };
+  }
+  const base = { roleId: args.role_id, ttlMinutes: args.ttl_minutes };
+  if (args.kind === 'invite.takeover') {
+    return { ...base, fromActorId: args.from_actor_id, issueIds: args.issue_ids };
+  }
+  return base;
+}
+
+function proposalOut(p: import('../work/proposal-service.js').ProposalRecord): Record<string, unknown> {
+  return {
+    proposal_id: p.id,
+    kind: p.kind,
+    status: p.status,
+    requested_by_actor_id: p.requestedByActorId,
+    decided_by_actor_id: p.decidedByActorId,
+    decision_reason: p.decisionReason,
+    payload: p.payload,
+    result: p.result,
+    created_at: p.createdAt,
+    decided_at: p.decidedAt,
+    claimed_at: p.claimedAt,
   };
 }
 

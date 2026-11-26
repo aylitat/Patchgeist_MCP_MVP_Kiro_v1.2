@@ -51,6 +51,15 @@
 
 稳定错误码建议：`unauthorized`, `session_required`, `session_expired`, `invite_expired`, `invite_used`, `scope_denied`, `actor_disabled`, `invalid_owner`, `stale_assignment`, `version_conflict`, `invalid_transition`, `dependency_cycle`, `idempotency_conflict`, `not_found`。不得把不存在的 Actor 静默绑定为默认管理员。
 
+## 4.1 提案与审批工具（补充）
+
+`proposal.request`、`proposal.decide`、`proposal.claim`、`proposal.list`。规则、状态与交付方式见 `docs/PROPOSAL_AND_APPROVAL.md`。
+
+- 中控 agent 通过 `proposal.request` 提出邀请、接班或派发，需要 `propose` 权限。
+- 审批由拥有 `approve` 权限的 Actor 完成（人或 AI），不能审批自己的提案，提案不过期。
+- 邀请码只在提案人调用 `proposal.claim` 时返回一次，不写入数据库。
+- 派发的 owner 必须是本项目的活跃 agent。
+
 ## 5. 非目标
 
 MCP 服务不负责打开 IDE、启动对话、替 Agent 注入 System Prompt、调度模型、管理 Worktree 或自动唤醒离线 Agent。角色配置只影响服务端权限和返回的角色说明。
