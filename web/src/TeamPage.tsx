@@ -17,6 +17,9 @@ export function TeamPage({ overview, onChanged, onError }: Props) {
   const [roleName, setRoleName] = useState('');
   const [roleProfile, setRoleProfile] = useState('');
   const [rolePermissions, setRolePermissions] = useState<Permission[]>([]);
+  const [editRoleId, setEditRoleId] = useState(overview.roles[0]?.id ?? '');
+  const editingRole = overview.roles.find((r) => r.id === editRoleId);
+  const [editPermissions, setEditPermissions] = useState<Permission[]>(editingRole?.permissions ?? []);
   const [humanName, setHumanName] = useState('');
   const [humanRole, setHumanRole] = useState(overview.roles[0]?.id ?? '');
 
@@ -73,6 +76,55 @@ export function TeamPage({ overview, onChanged, onError }: Props) {
           ))}
         </fieldset>
         <button type="submit">Create role</button>
+      </form>
+
+      <form
+        className="stack"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!editingRole) return;
+          try {
+            await api('PATCH', `/api/roles/${editingRole.id}`, { projectId: overview.project.id, permissions: editPermissions });
+            onChanged();
+          } catch (err) {
+            onError(err);
+          }
+        }}
+      >
+        <h3>Change permissions</h3>
+        <p className="note">
+          Takes effect immediately for every member of the role. The change is recorded in the event log with its before and after values.
+        </p>
+        <select
+          value={editRoleId}
+          onChange={(e) => {
+            setEditRoleId(e.target.value);
+            setEditPermissions(overview.roles.find((r) => r.id === e.target.value)?.permissions ?? []);
+          }}
+          aria-label="Role to change"
+        >
+          {overview.roles.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+            </option>
+          ))}
+        </select>
+        <fieldset>
+          <legend>Permissions</legend>
+          {(Object.keys(PERMISSION_HELP) as Permission[]).map((p) => (
+            <label key={p} className="check" title={PERMISSION_HELP[p]}>
+              <input
+                type="checkbox"
+                checked={editPermissions.includes(p)}
+                onChange={(e) => setEditPermissions((cur) => (e.target.checked ? [...cur, p] : cur.filter((x) => x !== p)))}
+              />
+              {p} <span className="note">{PERMISSION_HELP[p]}</span>
+            </label>
+          ))}
+        </fieldset>
+        <button type="submit" disabled={!editingRole}>
+          Save permissions
+        </button>
       </form>
 
       <h2>Members</h2>

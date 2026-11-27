@@ -288,6 +288,20 @@
 | I-12 | 重启后对话 A 的身份 | 同一 `actor_id` |
 | I-13 | 审计日志 | 含 `stdio` 与 `http` 行（若 IDE 用 stdio 则为 stdio）；错误码被记录 |
 
+## 9b. 提案与审批测试（中控 agent）
+
+前提：Coordinator 角色（`propose`）已存在；Reviewer 角色（`approve`）已授权；Dana 属于 Reviewer。
+
+1. **生成中控的邀请码**：管理界面 Invitations → 角色选 Coordinator → Create code。
+2. **新开对话 M（中控）**：`workspace.join`，`mode="new"`，`display_name="Central"`，`client_label="对话 M"`。记下凭据，只在对话 M 中使用。
+3. **对话 M 提交提案（邀请）**：`proposal.request`，`kind="invite.new"`，`role_id` 填 Frontend 角色的 ID。期望：`status` 为 `pending`。记下 `proposal_id`。
+4. **Dana 审批**：管理界面 → Approvals 页 → Deciding as 选 Dana → 对该提案点 approve。期望：状态变为 `approved`。
+5. **对话 M 领取码**：`proposal.claim`，`proposal_id` 填上一步的 ID。期望：返回 `invite_code`（`pgi_` 开头），只出现一次。
+6. **新开对话 N**：用 `invite_code` 调用 `workspace.join`，`mode="new"`。期望：角色为 Frontend。
+7. **负面检查**：对话 M 调用 `proposal.decide` 批准自己的提案，期望 `scope_denied`。
+
+通过标准：步骤 3 为 pending；步骤 4 后为 approved；步骤 5 只返回一次，再次领取返回 `invalid_transition`；步骤 6 入职成功；步骤 7 被拒绝。
+
 ## 10. 已知局限（测试时可能遇到，不算失败）
 
 - IDE 聊天里的模型可能在工具调用前改写参数，或忘记传 `session_capability`。这时服务端返回 `session_required`，应重新提示。

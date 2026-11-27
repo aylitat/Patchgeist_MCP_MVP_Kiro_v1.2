@@ -1,4 +1,4 @@
-const TOKEN_KEY = 'patchgeist.adminToken';
+﻿const TOKEN_KEY = 'patchgeist.adminToken';
 
 /**
  * The admin token is kept in sessionStorage for this browser tab only. It is
@@ -27,7 +27,7 @@ export class ApiFailure extends Error {
   }
 }
 
-export async function api<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+export async function api<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<T> {
   const token = getToken();
   const headers: Record<string, string> = {};
   if (token) headers['authorization'] = `Bearer ${token}`;
