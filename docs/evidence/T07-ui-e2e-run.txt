@@ -1,17 +1,17 @@
-2026-11-26T14:57:00.593Z  seeded C:\Users\KKOSGPT\AppData\Local\Temp\patchgeist-ui-e2e-HpSvKr\ui-e2e.sqlite: project, 3 roles, 2 agents, 1 person, issue 22983c05-ebe8-4879-a980-2cc68959bbb9 in review
-2026-11-26T14:57:00.854Z  server up at http://127.0.0.1:7842
-2026-11-26T14:57:01.729Z  logged in; Team shows both agents and the person
-2026-11-26T14:57:01.780Z  screenshot ui-e2e-1-team.png
-2026-11-26T14:57:01.991Z  invitation code displayed (prefix pgi_, 36 characters)
-2026-11-26T14:57:02.026Z  screenshot ui-e2e-2-invitation.png
-2026-11-26T14:57:02.240Z  clicked approve as the person
-2026-11-26T14:57:02.290Z  screenshot ui-e2e-3-issue-approved.png
-2026-11-26T14:57:02.301Z  server state: issue 22983c05-ebe8-4879-a980-2cc68959bbb9 is done, version 4
-2026-11-26T14:57:02.301Z  approve is disabled on the done issue, with the reason shown as the tooltip
-2026-11-26T14:57:02.344Z  screenshot ui-e2e-4-refusal.png
-2026-11-26T14:57:02.562Z  topic thread readable in the UI
-2026-11-26T14:57:02.590Z  screenshot ui-e2e-5-topics.png
-2026-11-26T14:57:02.590Z  UI end-to-end check passed
+2026-11-30T08:55:53.399Z  seeded C:\Users\KKOSGPT\AppData\Local\Temp\patchgeist-ui-e2e-yuaeYG\ui-e2e.sqlite: project, 3 roles, 2 agents, 1 person, issue cdc30ae7-b193-4cc4-9c51-bc5c27f63914 in review
+2026-11-30T08:55:53.679Z  server up at http://127.0.0.1:7842
+2026-11-30T08:55:54.555Z  logged in; Team shows both agents and the person
+2026-11-30T08:55:54.697Z  screenshot ui-e2e-1-team.png
+2026-11-30T08:55:54.911Z  invitation code displayed (prefix pgi_, 36 characters)
+2026-11-30T08:55:55.102Z  screenshot ui-e2e-2-invitation.png
+2026-11-30T08:55:55.320Z  clicked approve as the person
+2026-11-30T08:55:55.465Z  screenshot ui-e2e-3-issue-approved.png
+2026-11-30T08:55:55.474Z  server state: issue cdc30ae7-b193-4cc4-9c51-bc5c27f63914 is done, version 4
+2026-11-30T08:55:55.474Z  approve is disabled on the done issue, with the reason shown as the tooltip
+2026-11-30T08:55:55.613Z  screenshot ui-e2e-4-refusal.png
+2026-11-30T08:55:55.832Z  topic thread readable in the UI
+2026-11-30T08:55:55.984Z  screenshot ui-e2e-5-topics.png
+2026-11-30T08:55:55.984Z  UI end-to-end check passed
 
 server stderr:
 Patchgeist listening on http://127.0.0.1:7842

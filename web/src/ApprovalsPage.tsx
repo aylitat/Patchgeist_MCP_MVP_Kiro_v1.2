@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { api } from './api';
+import { Chip } from './ui';
 import type { Overview, Proposal } from './types';
 
 interface Props {
@@ -83,7 +84,7 @@ export function ApprovalsPage({ overview, onError }: Props) {
               <td>{KIND_LABEL[p.kind]}</td>
               <td>{name(p.requestedByActorId)}</td>
               <td className="mono">{summarise(p)}</td>
-              <td>{p.status}</td>
+              <td><Chip value={p.status} /></td>
               <td>
                 {p.status === 'pending' ? (
                   <div className="stack-tight">

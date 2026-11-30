@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
 import { api } from './api';
+import { Chip } from './ui';
 import type { Issue, Message, Overview } from './types';
 
 interface Props {
@@ -94,7 +95,7 @@ export function IssuesPage({ overview, onChanged, onError }: Props) {
             {overview.issues.map((i) => (
               <tr key={i.id} className={i.id === selectedId ? 'selected' : ''} onClick={() => setSelectedId(i.id)}>
                 <td>{i.title}</td>
-                <td>{i.status}</td>
+                <td><Chip value={i.status} /></td>
                 <td>{memberName(i.ownerActorId)}</td>
                 <td>
                   {i.version} / owner {i.assignmentVersion}
