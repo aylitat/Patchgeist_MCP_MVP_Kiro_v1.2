@@ -459,3 +459,6 @@ tbody tr[onclick], tbody tr:has(> td) { transition: background 0.15s ease; }
 .lang button:hover:not(:disabled) { transform: none; box-shadow: none; color: #fff; }
 .login-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 
+
+.top-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+

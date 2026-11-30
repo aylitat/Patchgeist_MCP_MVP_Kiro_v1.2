@@ -106,24 +106,25 @@ export function App() {
             {t('Create project')}
           </button>
         </form>
-        <div className="lang" role="group" aria-label={t('Language')}>
-          <button className={lang === 'en' ? 'active' : ''} aria-pressed={lang === 'en'} onClick={() => setLang('en')}>
-            EN
+        <div className="top-right">
+          <div className="lang" role="group" aria-label={t('Language')}>
+            <button className={lang === 'en' ? 'active' : ''} aria-pressed={lang === 'en'} onClick={() => setLang('en')}>
+              EN
+            </button>
+            <button className={lang === 'zh' ? 'active' : ''} aria-pressed={lang === 'zh'} onClick={() => setLang('zh')}>
+              中文
+            </button>
+          </div>
+          <button
+            className="link"
+            onClick={() => {
+              clearToken();
+              setAuthed(false);
+            }}
+          >
+            {t('Sign out')}
           </button>
-          <button className={lang === 'zh' ? 'active' : ''} aria-pressed={lang === 'zh'} onClick={() => setLang('zh')}>
-            中文
-          </button>
-        </div>
-        <button
-          className="link"
-          onClick={() => {
-            clearToken();
-            setAuthed(false);
-          }}
-        >
-          {t('Sign out')}
-        </button>
-      </header>
+        </div>      </header>
 
       <nav className="tabs">
         {TABS.map((item) => (
