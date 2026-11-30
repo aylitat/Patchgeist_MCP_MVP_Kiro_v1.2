@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
 import { Chip } from './ui';
 import type { EventItem, Handoff, Overview, Proposal } from './types';
@@ -59,8 +59,8 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
   }, [overview]);
 
   useEffect(() => {
-    api<{ items: EventItem[] }>('GET', `/api/events?projectId=${projectId}&limit=100`)
-      .then((page) => setEvents(page.items.slice(-8).reverse()))
+    api<{ items: EventItem[] }>('GET', `/api/events?projectId=${projectId}&latest=8`)
+      .then((page) => setEvents(page.items))
       .catch(onError);
     api<{ handoffs: Handoff[] }>('GET', `/api/handoffs?projectId=${projectId}`)
       .then((r) => setHandoffs(r.handoffs.length))

@@ -300,3 +300,27 @@ describe('T07 static file lookup stays inside the UI directory', () => {
     }
   });
 });
+
+describe('T07 events: latest-first option for the home feed', () => {
+  it('returns the newest events first, without a cursor, and never more than asked', async () => {
+    const ws = createTestWorkspace();
+    const host = await startHttpHost({ db: ws.db, adminToken: ADMIN_TOKEN });
+    try {
+      const projectId = ws.projectId;
+      const role = ws.backendRoleId;
+      for (let i = 0; i < 6; i += 1) ws.admin.join({ inviteCode: ws.admin.createInvitation({ projectId, roleId: role }).code, displayName: `Member ${i}` });
+      const response = await fetch(`${host.baseUrl}/api/events?projectId=${projectId}&latest=3`, { headers: { authorization: `Bearer ${ADMIN_TOKEN}` } });
+      assert.equal(response.status, 200);
+      const body = (await response.json()) as { items: { id: number }[]; nextCursor: string | null };
+      assert.equal(body.items.length, 3);
+      assert.equal(body.nextCursor, null);
+      const ids = body.items.map((e) => e.id);
+      assert.deepEqual(ids, [...ids].sort((a, b) => b - a), 'newest first');
+      const newest = (ws.db.prepare('SELECT MAX(id) AS id FROM events WHERE project_id = ?').get(projectId) as { id: number }).id;
+      assert.equal(ids[0], newest);
+    } finally {
+      await host.close();
+      ws.close();
+    }
+  });
+});

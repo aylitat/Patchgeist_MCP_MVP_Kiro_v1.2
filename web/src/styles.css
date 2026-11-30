@@ -432,3 +432,21 @@ tbody tr[onclick], tbody tr:has(> td) { transition: background 0.15s ease; }
 .done-share { margin-top: 12px; }
 
 @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+
+/* ---------- polish: keyboard focus and empty states ---------- */
+
+:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.empty {
+  text-align: center;
+  padding: 28px 16px;
+  margin: 10px 0;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+.empty strong { display: block; color: #cbd2ee; font-size: 1rem; margin-bottom: 4px; }

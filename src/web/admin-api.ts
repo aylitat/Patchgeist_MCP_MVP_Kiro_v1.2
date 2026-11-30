@@ -230,6 +230,18 @@ async function route(request: Request, url: URL, services: Services): Promise<Re
 
   if (method === 'GET' && path === '/api/events') {
     const projectId = requiredParam(url, 'projectId');
+    const latest = optionalInt(url.searchParams.get('latest'));
+    if (latest !== undefined) {
+      // Newest first, without paging. Used by the home page feed.
+      const count = clampLimit(latest);
+      const newest = db
+        .prepare('SELECT id, actor_id, type, payload, created_at FROM events WHERE project_id = ? ORDER BY id DESC LIMIT ?')
+        .all(projectId, count) as { id: number; actor_id: string | null; type: string; payload: string; created_at: string }[];
+      return json(200, {
+        items: newest.map((r) => ({ id: r.id, actorId: r.actor_id, type: r.type, payload: JSON.parse(r.payload) as unknown, createdAt: r.created_at })),
+        nextCursor: null,
+      });
+    }
     const limit = clampLimit(optionalInt(url.searchParams.get('limit')));
     const cursor = parseCursor(url.searchParams.get('cursor') ?? undefined);
     const rows = db

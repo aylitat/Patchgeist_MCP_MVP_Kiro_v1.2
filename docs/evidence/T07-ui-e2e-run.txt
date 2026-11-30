@@ -1,18 +1,18 @@
-2026-11-30T09:24:24.647Z  seeded C:\Users\KKOSGPT\AppData\Local\Temp\patchgeist-ui-e2e-emRjDn\ui-e2e.sqlite: project, 3 roles, 2 agents, 1 person, issue 039bbcb4-e747-4632-9725-6e66003d3258 in review
-2026-11-30T09:24:24.917Z  server up at http://127.0.0.1:7842
-2026-11-30T09:24:25.706Z  screenshot ui-e2e-0-home.png
-2026-11-30T09:24:25.730Z  logged in; Team shows both agents and the person
-2026-11-30T09:24:25.858Z  screenshot ui-e2e-1-team.png
-2026-11-30T09:24:26.072Z  invitation code displayed (prefix pgi_, 36 characters)
-2026-11-30T09:24:26.215Z  screenshot ui-e2e-2-invitation.png
-2026-11-30T09:24:26.431Z  clicked approve as the person
-2026-11-30T09:24:26.572Z  screenshot ui-e2e-3-issue-approved.png
-2026-11-30T09:24:26.586Z  server state: issue 039bbcb4-e747-4632-9725-6e66003d3258 is done, version 4
-2026-11-30T09:24:26.587Z  approve is disabled on the done issue, with the reason shown as the tooltip
-2026-11-30T09:24:26.715Z  screenshot ui-e2e-4-refusal.png
-2026-11-30T09:24:26.926Z  topic thread readable in the UI
-2026-11-30T09:24:27.044Z  screenshot ui-e2e-5-topics.png
-2026-11-30T09:24:27.045Z  UI end-to-end check passed
+2026-11-30T09:39:56.575Z  seeded C:\Users\KKOSGPT\AppData\Local\Temp\patchgeist-ui-e2e-Dh7cvZ\ui-e2e.sqlite: project, 3 roles, 2 agents, 1 person, issue 177bd643-e35c-4cda-9532-3cc6a862ef78 in review
+2026-11-30T09:39:56.845Z  server up at http://127.0.0.1:7842
+2026-11-30T09:39:57.672Z  screenshot ui-e2e-0-home.png
+2026-11-30T09:39:57.695Z  logged in; Team shows both agents and the person
+2026-11-30T09:39:57.839Z  screenshot ui-e2e-1-team.png
+2026-11-30T09:39:58.051Z  invitation code displayed (prefix pgi_, 36 characters)
+2026-11-30T09:39:58.212Z  screenshot ui-e2e-2-invitation.png
+2026-11-30T09:39:58.433Z  clicked approve as the person
+2026-11-30T09:39:58.604Z  screenshot ui-e2e-3-issue-approved.png
+2026-11-30T09:39:58.619Z  server state: issue 177bd643-e35c-4cda-9532-3cc6a862ef78 is done, version 4
+2026-11-30T09:39:58.620Z  approve is disabled on the done issue, with the reason shown as the tooltip
+2026-11-30T09:39:58.763Z  screenshot ui-e2e-4-refusal.png
+2026-11-30T09:39:58.977Z  topic thread readable in the UI
+2026-11-30T09:39:59.126Z  screenshot ui-e2e-5-topics.png
+2026-11-30T09:39:59.126Z  UI end-to-end check passed
 
 server stderr:
 Patchgeist listening on http://127.0.0.1:7842
