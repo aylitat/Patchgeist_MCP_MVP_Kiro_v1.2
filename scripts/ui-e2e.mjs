@@ -128,6 +128,14 @@ try {
   await waitForText('Team');
   await waitForText('Recent activity');
   await screenshot('ui-e2e-0-home.png');
+
+  // Language: switch to Chinese, check the home page changed, then switch back to English.
+  assert.equal(await clickButton('中文'), true, 'the Chinese button exists');
+  await waitForText('最近动态');
+  await screenshot('ui-e2e-0-home-zh.png');
+  assert.equal(await clickButton('EN'), true, 'the English button exists');
+  await waitForText('Recent activity');
+  note('language switch works both ways');
   await clickTab('Team');
   await waitForText('Alice (backend)');
   note('logged in; Team shows both agents and the person');

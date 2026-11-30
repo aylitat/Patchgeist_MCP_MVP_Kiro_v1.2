@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
+import { useI18n } from './i18n';
 import type { InboxView, Overview } from './types';
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
  * is the Actor's own action.
  */
 export function InboxPage({ overview, onError }: Props) {
+  const { t, locale } = useI18n();
   const [actorId, setActorId] = useState(overview.members[0]?.actorId ?? '');
   const [view, setView] = useState<InboxView | null>(null);
   const name = (id: string) => overview.members.find((m) => m.actorId === id)?.displayName ?? id;
@@ -26,11 +28,13 @@ export function InboxPage({ overview, onError }: Props) {
 
   return (
     <section>
-      <h2>Inbox</h2>
-      <p className="note">Read-only. Reading does not acknowledge items. An acknowledgement is the actor's own action, and it does not answer a request.</p>
+      <h2>{t('Inbox')}</h2>
+      <p className="note">
+        {t('Read-only. Reading does not acknowledge items. An acknowledgement is the actor\'s own action, and it does not answer a request.')}
+      </p>
       <label>
-        Member
-        <select value={actorId} onChange={(e) => setActorId(e.target.value)} aria-label="Member">
+        {t('Member')}
+        <select value={actorId} onChange={(e) => setActorId(e.target.value)} aria-label={t('Member')}>
           {overview.members.map((m) => (
             <option key={m.actorId} value={m.actorId}>
               {m.displayName} ({m.kind})
@@ -41,34 +45,32 @@ export function InboxPage({ overview, onError }: Props) {
 
       {view && (
         <>
-          <h3>Active issues</h3>
-          {view.ownedIssues.length === 0 && <p className="note">None.</p>}
+          <h3>{t('Active issues')}</h3>
+          {view.ownedIssues.length === 0 && <p className="note">{t('None.')}</p>}
           <ul>
             {view.ownedIssues.map((i) => (
               <li key={i.id}>
-                {i.title} · {i.status} · version {i.version}, owner {i.assignmentVersion}
+                {i.title} · {t(i.status === 'in_progress' ? 'in progress' : i.status)} · {t('version')} {i.version}, {t('owner')} {i.assignmentVersion}
               </li>
             ))}
           </ul>
 
-          <h3>Unacknowledged notices</h3>
-          {view.inbox.items.length === 0 && <p className="note">Nothing waiting.</p>}
+          <h3>{t('Unacknowledged notices')}</h3>
+          {view.inbox.items.length === 0 && <p className="note">{t('Nothing waiting.')}</p>}
           <ul>
             {view.inbox.items.map((item) => (
               <li key={item.id}>
-                {item.kind} · {new Date(item.createdAt).toLocaleString()}
-                {item.issueId ? ` · issue ${item.issueId}` : ''}
+                {item.kind} · {new Date(item.createdAt).toLocaleString(locale)}
+                {item.issueId ? ` · ${t('issue')} ${item.issueId}` : ''}
               </li>
             ))}
           </ul>
 
-          <h3>Requests waiting for a reply</h3>
-          {view.pendingResponses.length === 0 && <p className="note">None.</p>}
+          <h3>{t('Requests waiting for a reply')}</h3>
+          {view.pendingResponses.length === 0 && <p className="note">{t('None.')}</p>}
           <ul>
             {view.pendingResponses.map((m) => (
-              <li key={m.id}>
-                From {name(m.authorActorId)}: {m.body}
-              </li>
+              <li key={m.id}>{t('From {name}: {body}', { name: name(m.authorActorId), body: m.body })}</li>
             ))}
           </ul>
         </>

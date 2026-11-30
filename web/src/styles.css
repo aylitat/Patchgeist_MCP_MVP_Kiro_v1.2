@@ -450,3 +450,12 @@ tbody tr[onclick], tbody tr:has(> td) { transition: background 0.15s ease; }
   color: var(--muted);
 }
 .empty strong { display: block; color: #cbd2ee; font-size: 1rem; margin-bottom: 4px; }
+
+/* ---------- language toggle ---------- */
+
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.lang button { border: none; border-radius: 0; background: transparent; padding: 5px 12px; color: var(--muted); box-shadow: none; }
+.lang button.active { color: #fff; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+.lang button:hover:not(:disabled) { transform: none; box-shadow: none; color: #fff; }
+.login-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
+import { useI18n } from './i18n';
 import type { EventItem, Handoff } from './types';
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
 
 /** Append-only event log with cursor paging, and the handoff record of every takeover. */
 export function ActivityPage({ projectId, onError }: Props) {
+  const { t, locale } = useI18n();
   const [events, setEvents] = useState<EventItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [handoffs, setHandoffs] = useState<Handoff[]>([]);
@@ -29,22 +31,22 @@ export function ActivityPage({ projectId, onError }: Props) {
 
   return (
     <section>
-      <h2>Handoffs</h2>
-      {handoffs.length === 0 && <p className="note">No takeovers yet.</p>}
+      <h2>{t('Handoffs')}</h2>
+      {handoffs.length === 0 && <p className="note">{t('No takeovers yet.')}</p>}
       <table>
         <thead>
           <tr>
-            <th>When</th>
-            <th>Issue</th>
-            <th>From</th>
-            <th>To</th>
-            <th>Version</th>
+            <th>{t('When')}</th>
+            <th>{t('Issues')}</th>
+            <th>{t('From')}</th>
+            <th>{t('To')}</th>
+            <th>{t('Version')}</th>
           </tr>
         </thead>
         <tbody>
           {handoffs.map((h) => (
             <tr key={h.id}>
-              <td>{new Date(h.createdAt).toLocaleString()}</td>
+              <td>{new Date(h.createdAt).toLocaleString(locale)}</td>
               <td className="mono">{h.issueId}</td>
               <td className="mono">{h.fromActorId}</td>
               <td className="mono">{h.toActorId}</td>
@@ -56,20 +58,20 @@ export function ActivityPage({ projectId, onError }: Props) {
         </tbody>
       </table>
 
-      <h2>Events</h2>
+      <h2>{t('Events')}</h2>
       <table>
         <thead>
           <tr>
-            <th>When</th>
-            <th>Type</th>
-            <th>Actor</th>
-            <th>Details</th>
+            <th>{t('When')}</th>
+            <th>{t('Type')}</th>
+            <th>{t('Actor')}</th>
+            <th>{t('Details')}</th>
           </tr>
         </thead>
         <tbody>
           {events.map((e) => (
             <tr key={e.id}>
-              <td>{new Date(e.createdAt).toLocaleString()}</td>
+              <td>{new Date(e.createdAt).toLocaleString(locale)}</td>
               <td>{e.type}</td>
               <td className="mono">{e.actorId ?? '-'}</td>
               <td className="mono">{JSON.stringify(e.payload)}</td>
@@ -88,7 +90,7 @@ export function ActivityPage({ projectId, onError }: Props) {
               .catch(onError)
           }
         >
-          Load more
+          {t('Load more')}
         </button>
       )}
     </section>

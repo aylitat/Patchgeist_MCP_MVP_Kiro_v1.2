@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { useI18n } from './i18n';
 
 /**
  * The issue lifecycle as a diagram. The current status glows. The arrows that leave
@@ -42,12 +43,14 @@ function point(from: { x: number; y: number }, to: { x: number; y: number }, off
 }
 
 export function LifecycleFlow({ status }: { status: string }) {
+  const { t } = useI18n();
   const markerId = useId().replace(/:/g, '');
   const legal = new Set(EDGES.filter((e) => e.from === status).map((e) => e.to + ':' + e.action));
   const current = NODES[status];
+  const currentLabel = current ? t(current.label) : status;
 
   return (
-    <figure className="flow" aria-label={`Lifecycle diagram, current status ${status}`}>
+    <figure className="flow" aria-label={t('Lifecycle diagram, current status {status}', { status: currentLabel })}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-hidden="true">
         <defs>
           <marker id={`arrow-${markerId}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -70,7 +73,7 @@ export function LifecycleFlow({ status }: { status: string }) {
             <g key={`${edge.from}-${edge.to}-${edge.action}`} className={isLit ? 'edge lit' : 'edge'} style={{ color: isLit ? '#67e8f9' : '#4b5170' }}>
               <path d={d} fill="none" stroke={isLit ? `url(#lit-${markerId})` : 'currentColor'} strokeWidth={isLit ? 2.4 : 1.5} strokeDasharray={isLit ? '7 6' : undefined} markerEnd={`url(#arrow-${markerId})`} />
               <text x={mid.x} y={mid.y - 6} textAnchor="middle" className="edge-label" opacity={isLit ? 1 : 0.45}>
-                {edge.action}
+                {t(edge.action)}
               </text>
             </g>
           );
@@ -84,14 +87,14 @@ export function LifecycleFlow({ status }: { status: string }) {
               {isCurrent && <circle r={R + 10} className="pulse" />}
               <circle r={R} className={`node ${isCurrent ? 'node-current' : isNext ? 'node-next' : ''} n-${key}`} />
               <text y={4} textAnchor="middle" className="node-label">
-                {node.label}
+                {t(node.label)}
               </text>
             </g>
           );
         })}
       </svg>
       <figcaption className="note">
-        {current ? `Now: ${current.label}. Lit arrows are the moves that are legal from here.` : `Unknown status ${status}.`}
+        {current ? t('Now: {status}. Lit arrows are the moves that are legal from here.', { status: currentLabel }) : t('Unknown status {status}', { status })}
       </figcaption>
     </figure>
   );

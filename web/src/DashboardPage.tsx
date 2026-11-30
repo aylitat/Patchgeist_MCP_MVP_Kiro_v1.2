@@ -1,5 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
+import { useI18n } from './i18n';
 import { Chip } from './ui';
 import type { EventItem, Handoff, Overview, Proposal } from './types';
 
@@ -35,19 +36,12 @@ const EVENT_LABEL: Record<string, string> = {
   'role.permissions_changed': 'changed role permissions',
 };
 
-function ago(iso: string): string {
-  const seconds = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
-  if (seconds < 60) return `${seconds}s ago`;
-  if (seconds < 3600) return `${Math.round(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.round(seconds / 3600)}h ago`;
-  return new Date(iso).toLocaleDateString();
-}
-
 /**
  * Home page. It reads what the rest of the app shows, in one place: who is on the team,
  * how work is distributed across the lifecycle, what waits for a decision, and what happened lately.
  */
 export function DashboardPage({ overview, onNavigate, onError }: Props) {
+  const { t, locale } = useI18n();
   const [events, setEvents] = useState<EventItem[]>([]);
   const [handoffs, setHandoffs] = useState<number>(0);
   const [pending, setPending] = useState<Proposal[]>([]);
@@ -83,6 +77,14 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
     return map;
   }, [overview.issues]);
 
+  const ago = (iso: string): string => {
+    const seconds = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+    if (seconds < 60) return t('{n}s ago', { n: seconds });
+    if (seconds < 3600) return t('{n}m ago', { n: Math.round(seconds / 60) });
+    if (seconds < 86400) return t('{n}h ago', { n: Math.round(seconds / 3600) });
+    return new Date(iso).toLocaleDateString(locale);
+  };
+
   const total = overview.issues.length;
   const openWork = overview.issues.filter((i) => ACTIVE.has(i.status)).length;
   const agents = overview.members.filter((m) => m.kind === 'agent').length;
@@ -93,52 +95,52 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
     <section className="home">
       <div className="hero">
         <div>
-          <p className="eyebrow">Project</p>
+          <p className="eyebrow">{t('Project')}</p>
           <h1>{overview.project.name}</h1>
           <p className="note">
-            {agents} agent{agents === 1 ? '' : 's'} and {humans} person{humans === 1 ? '' : 'people'} collaborating on {total} issue{total === 1 ? '' : 's'}.
+            {t('Agents: {agents} · People: {humans} · Issues: {total}', { agents, humans, total })}
           </p>
         </div>
-        <div className="hero-ring" style={{ ['--pct' as string]: `${doneShare}%` }} aria-label={`${doneShare}% of issues done`}>
+        <div className="hero-ring" style={{ ['--pct' as string]: `${doneShare}%` }} aria-label={t('{pct}% done', { pct: doneShare })}>
           <span>{doneShare}%</span>
-          <small>done</small>
+          <small>{t('done')}</small>
         </div>
       </div>
 
       <div className="stat-grid">
         <button className="stat" onClick={() => onNavigate('team')}>
-          <span className="stat-label">Members</span>
+          <span className="stat-label">{t('Members')}</span>
           <span className="stat-value">{overview.members.length}</span>
-          <span className="stat-sub">{agents} agents · {humans} people</span>
+          <span className="stat-sub">{t('{agents} agents · {humans} people', { agents, humans })}</span>
         </button>
         <button className="stat" onClick={() => onNavigate('issues')}>
-          <span className="stat-label">Open work</span>
+          <span className="stat-label">{t('Open work')}</span>
           <span className="stat-value">{openWork}</span>
-          <span className="stat-sub">{counts['review'] ?? 0} waiting for review</span>
+          <span className="stat-sub">{t('{n} waiting for review', { n: counts['review'] ?? 0 })}</span>
         </button>
         <button className="stat stat-warm" onClick={() => onNavigate('approvals')}>
-          <span className="stat-label">Awaiting approval</span>
+          <span className="stat-label">{t('Awaiting approval')}</span>
           <span className="stat-value">{pending.length}</span>
-          <span className="stat-sub">{approverId ? 'proposals for you to decide' : 'no approver on the team'}</span>
+          <span className="stat-sub">{approverId ? t('proposals for you to decide') : t('no approver on the team')}</span>
         </button>
         <button className="stat" onClick={() => onNavigate('activity')}>
-          <span className="stat-label">Handoffs</span>
+          <span className="stat-label">{t('Handoffs')}</span>
           <span className="stat-value">{handoffs}</span>
-          <span className="stat-sub">takeovers recorded</span>
+          <span className="stat-sub">{t('takeovers recorded')}</span>
         </button>
         <button className="stat" onClick={() => onNavigate('topics')}>
-          <span className="stat-label">Topics</span>
+          <span className="stat-label">{t('Topics')}</span>
           <span className="stat-value">{overview.topics.length}</span>
-          <span className="stat-sub">open discussions</span>
+          <span className="stat-sub">{t('open discussions')}</span>
         </button>
       </div>
 
-      <h3>Where the work is</h3>
+      <h3>{t('Where the work is')}</h3>
       {total === 0 ? (
-        <p className="note">No issues yet. Create one through an agent, or on the Issues page once a member exists.</p>
+        <p className="note">{t('No issues yet. Create one through an agent, or on the Issues page once a member exists.')}</p>
       ) : (
         <>
-          <div className="pipeline" role="img" aria-label="Issues by status">
+          <div className="pipeline" role="img" aria-label={t('Issues by status')}>
             {STATUS_ORDER.filter((s) => (counts[s] ?? 0) > 0).map((s) => (
               <div key={s} className={`pipe-seg s-${s}`} style={{ flexGrow: counts[s] ?? 0 }} title={`${s}: ${counts[s]}`}>
                 {counts[s]}
@@ -157,16 +159,16 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
 
       <div className="two-col">
         <div>
-          <h3>Recent activity</h3>
-          {events.length === 0 && <p className="note">Nothing has happened yet.</p>}
+          <h3>{t('Recent activity')}</h3>
+          {events.length === 0 && <p className="note">{t('Nothing has happened yet.')}</p>}
           <ol className="feed">
             {events.map((e, i) => (
               <li key={e.id} style={{ animationDelay: `${i * 60}ms` }}>
                 <span className="dot" />
                 <div>
                   <div>
-                    <strong>{overview.members.find((m) => m.actorId === e.actorId)?.displayName ?? 'System'}</strong>{' '}
-                    {EVENT_LABEL[e.type] ?? e.type}
+                    <strong>{overview.members.find((m) => m.actorId === e.actorId)?.displayName ?? t('System')}</strong>{' '}
+                    {t(EVENT_LABEL[e.type] ?? e.type)}
                   </div>
                   <div className="note">{ago(e.createdAt)}</div>
                 </div>
@@ -175,14 +177,20 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
           </ol>
         </div>
         <div>
-          <h3>Quick actions</h3>
+          <h3>{t('Quick actions')}</h3>
           <div className="quick">
-            <button onClick={() => onNavigate('invite')}>New invitation code</button>
-            <button onClick={() => onNavigate('approvals')}>Review proposals</button>
-            <button onClick={() => onNavigate('issues')}>Open the issue board</button>
-            <button onClick={() => onNavigate('topics')}>Post to a topic</button>
+            <button onClick={() => onNavigate('invite')}>{t('New invitation code')}</button>
+            <button onClick={() => onNavigate('approvals')}>{t('Review proposals')}</button>
+            <button onClick={() => onNavigate('issues')}>{t('Open the issue board')}</button>
+            <button onClick={() => onNavigate('topics')}>{t('Post to a topic')}</button>
           </div>
-          <p className="note done-share">{doneShare}% of issues are done. Closed work is {counts['done'] ?? 0} done and {counts['cancelled'] ?? 0} cancelled.</p>
+          <p className="note done-share">
+            {t('{pct}% of issues are done. Closed work: {done} done, {cancelled} cancelled.', {
+              pct: doneShare,
+              done: counts['done'] ?? 0,
+              cancelled: counts['cancelled'] ?? 0,
+            })}
+          </p>
         </div>
       </div>
     </section>

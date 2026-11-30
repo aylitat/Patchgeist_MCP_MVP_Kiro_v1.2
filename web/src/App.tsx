@@ -1,13 +1,14 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
 import { api, clearToken, getToken, setToken, ApiFailure } from './api';
 import { ActivityPage } from './ActivityPage';
+import { ApprovalsPage } from './ApprovalsPage';
+import { DashboardPage } from './DashboardPage';
 import { InboxPage } from './InboxPage';
 import { InvitePage } from './InvitePage';
 import { IssuesPage } from './IssuesPage';
-import { ApprovalsPage } from './ApprovalsPage';
-import { DashboardPage } from './DashboardPage';
 import { TeamPage } from './TeamPage';
 import { TopicsPage } from './TopicsPage';
+import { useI18n } from './i18n';
 import type { Overview, Project } from './types';
 
 type Tab = 'home' | 'team' | 'invite' | 'issues' | 'topics' | 'approvals' | 'inbox' | 'activity';
@@ -24,6 +25,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 export function App() {
+  const { t, lang, setLang } = useI18n();
   const [authed, setAuthed] = useState(getToken() !== null);
   const [tab, setTab] = useState<Tab>('home');
   const [projects, setProjects] = useState<Project[]>([]);
@@ -42,15 +44,18 @@ export function App() {
     setOverview(await api<Overview>('GET', `/api/projects/${id}/overview`));
   }, []);
 
-  const handleError = useCallback((err: unknown) => {
-    if (err instanceof ApiFailure && err.status === 401) {
-      clearToken();
-      setAuthed(false);
-      setError('The admin token was rejected. Enter it again.');
-      return;
-    }
-    setError(err instanceof Error ? err.message : 'Something went wrong.');
-  }, []);
+  const handleError = useCallback(
+    (err: unknown) => {
+      if (err instanceof ApiFailure && err.status === 401) {
+        clearToken();
+        setAuthed(false);
+        setError(t('The admin token was rejected. Enter it again.'));
+        return;
+      }
+      setError(err instanceof Error ? err.message : t('Something went wrong.'));
+    },
+    [t],
+  );
 
   useEffect(() => {
     if (!authed) return;
@@ -74,8 +79,8 @@ export function App() {
   return (
     <div className="app">
       <header className="top">
-        <strong>Patchgeist admin</strong>
-        <select value={projectId ?? ''} onChange={(e) => setProjectId(e.target.value)} aria-label="Project">
+        <strong>{t('Patchgeist admin')}</strong>
+        <select value={projectId ?? ''} onChange={(e) => setProjectId(e.target.value)} aria-label={t('Project')}>
           {projects.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -96,11 +101,19 @@ export function App() {
             }
           }}
         >
-          <input value={newProjectName} onChange={(e) => setNewProjectName(e.target.value)} placeholder="New project name" maxLength={80} />
+          <input value={newProjectName} onChange={(e) => setNewProjectName(e.target.value)} placeholder={t('New project name')} maxLength={80} />
           <button type="submit" disabled={newProjectName.trim() === ''}>
-            Create project
+            {t('Create project')}
           </button>
         </form>
+        <div className="lang" role="group" aria-label={t('Language')}>
+          <button className={lang === 'en' ? 'active' : ''} aria-pressed={lang === 'en'} onClick={() => setLang('en')}>
+            EN
+          </button>
+          <button className={lang === 'zh' ? 'active' : ''} aria-pressed={lang === 'zh'} onClick={() => setLang('zh')}>
+            中文
+          </button>
+        </div>
         <button
           className="link"
           onClick={() => {
@@ -108,21 +121,25 @@ export function App() {
             setAuthed(false);
           }}
         >
-          Sign out
+          {t('Sign out')}
         </button>
       </header>
 
       <nav className="tabs">
-        {TABS.map((t) => (
-          <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
-            {t.label}
+        {TABS.map((item) => (
+          <button key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>
+            {t(item.label)}
           </button>
         ))}
       </nav>
 
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
 
-      {!projectId && <p>Create a project to begin.</p>}
+      {!projectId && <p>{t('Create a project to begin.')}</p>}
 
       {projectId && overview && (
         <main>
@@ -141,12 +158,23 @@ export function App() {
 }
 
 function Login({ onDone }: { onDone: () => void }) {
+  const { t, lang, setLang } = useI18n();
   const [token, setTokenInput] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   return (
     <div className="login">
-      <h1>Patchgeist admin</h1>
-      <p>Enter the admin token configured on the server. It is kept only for this browser tab.</p>
+      <div className="login-top">
+        <h1>Patchgeist admin</h1>
+        <div className="lang" role="group" aria-label={t('Language')}>
+          <button className={lang === 'en' ? 'active' : ''} aria-pressed={lang === 'en'} onClick={() => setLang('en')}>
+            EN
+          </button>
+          <button className={lang === 'zh' ? 'active' : ''} aria-pressed={lang === 'zh'} onClick={() => setLang('zh')}>
+            中文
+          </button>
+        </div>
+      </div>
+      <p>{t('Enter the admin token configured on the server. It is kept only for this browser tab.')}</p>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -156,13 +184,13 @@ function Login({ onDone }: { onDone: () => void }) {
             onDone();
           } catch {
             clearToken();
-            setMessage('That token was not accepted.');
+            setMessage(t('That token was not accepted.'));
           }
         }}
       >
-        <input type="password" value={token} onChange={(e) => setTokenInput(e.target.value)} autoComplete="off" aria-label="Admin token" />
+        <input type="password" value={token} onChange={(e) => setTokenInput(e.target.value)} autoComplete="off" aria-label={t('Admin token')} />
         <button type="submit" disabled={token.length < 16}>
-          Sign in
+          {t('Sign in')}
         </button>
       </form>
       {message && <p className="error">{message}</p>}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
+import { useI18n } from './i18n';
 import type { Message, Overview } from './types';
 
 interface Props {
@@ -19,6 +20,7 @@ interface TopicThread {
  * the recipients' inboxes exactly as they would from an agent.
  */
 export function TopicsPage({ overview, onChanged, onError }: Props) {
+  const { t, locale } = useI18n();
   const humans = overview.members.filter((m) => m.kind === 'human');
   const [actorId, setActorId] = useState(humans[0]?.actorId ?? '');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -43,11 +45,11 @@ export function TopicsPage({ overview, onChanged, onError }: Props) {
   return (
     <section className="split">
       <div>
-        <h2>Topics</h2>
-        {humans.length === 0 && <p className="note">Add a person on the Team page to post.</p>}
+        <h2>{t('Topics')}</h2>
+        {humans.length === 0 && <p className="note">{t('Add a person on the Team page to post.')}</p>}
         <label>
-          Posting as
-          <select value={actorId} onChange={(e) => setActorId(e.target.value)} aria-label="Posting as">
+          {t('Posting as')}
+          <select value={actorId} onChange={(e) => setActorId(e.target.value)} aria-label={t('Posting as')}>
             {humans.map((h) => (
               <option key={h.actorId} value={h.actorId}>
                 {h.displayName}
@@ -56,14 +58,14 @@ export function TopicsPage({ overview, onChanged, onError }: Props) {
           </select>
         </label>
         <ul className="list">
-          {overview.topics.map((t) => (
-            <li key={t.id}>
-              <button className={`link-row ${t.id === selectedId ? 'active' : ''}`} onClick={() => setSelectedId(t.id)}>
-                {t.title}
+          {overview.topics.map((item) => (
+            <li key={item.id}>
+              <button className={`link-row ${item.id === selectedId ? 'active' : ''}`} onClick={() => setSelectedId(item.id)}>
+                {item.title}
               </button>
             </li>
           ))}
-          {overview.topics.length === 0 && <li className="note">No topics yet.</li>}
+          {overview.topics.length === 0 && <li className="note">{t('No topics yet.')}</li>}
         </ul>
         <form
           className="stack"
@@ -84,35 +86,36 @@ export function TopicsPage({ overview, onChanged, onError }: Props) {
             }
           }}
         >
-          <h3>New topic</h3>
-          <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Title" maxLength={200} required />
-          <input value={newChannel} onChange={(e) => setNewChannel(e.target.value)} placeholder="Channel (optional)" maxLength={60} />
+          <h3>{t('New topic')}</h3>
+          <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder={t('Title')} maxLength={200} required />
+          <input value={newChannel} onChange={(e) => setNewChannel(e.target.value)} placeholder={t('Channel (optional)')} maxLength={60} />
           <button type="submit" disabled={!actorId || newTitle.trim() === ''}>
-            Open topic
+            {t('Open topic')}
           </button>
         </form>
       </div>
 
       <div>
-        {!thread && <p className="note">Select a topic to read it.</p>}
+        {!thread && <p className="note">{t('Select a topic to read it.')}</p>}
         {thread && thread.topic && (
           <article>
             <h2>{thread.topic.title}</h2>
             <p className="note">
-              {thread.topic.channel ? `Channel ${thread.topic.channel} · ` : ''}opened by {name(thread.topic.createdByActorId)}
+              {thread.topic.channel ? `${t('Channel {channel} · ', { channel: thread.topic.channel })}` : ''}
+              {t('opened by')} {name(thread.topic.createdByActorId)}
             </p>
             <ol className="thread">
               {thread.messages.items.map((m) => (
                 <li key={m.id}>
                   <div className="note">
-                    {name(m.authorActorId)} · {new Date(m.createdAt).toLocaleString()}
-                    {m.requiresResponse ? ' · needs a response' : ''}
-                    {m.mentions.length > 0 ? ` · to ${m.mentions.map(name).join(', ')}` : ''}
+                    {name(m.authorActorId)} · {new Date(m.createdAt).toLocaleString(locale)}
+                    {m.requiresResponse ? ` · ${t('needs a response')}` : ''}
+                    {m.mentions.length > 0 ? ` · ${t('to')} ${m.mentions.map(name).join(', ')}` : ''}
                   </div>
                   <div>{m.body}</div>
                 </li>
               ))}
-              {thread.messages.items.length === 0 && <li className="note">No messages yet.</li>}
+              {thread.messages.items.length === 0 && <li className="note">{t('No messages yet.')}</li>}
             </ol>
             <form
               className="stack"
@@ -135,9 +138,9 @@ export function TopicsPage({ overview, onChanged, onError }: Props) {
                 }
               }}
             >
-              <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a message" rows={3} maxLength={4000} required />
-              <select value={mention} onChange={(e) => setMention(e.target.value)} aria-label="Mention">
-                <option value="">Mention nobody</option>
+              <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('Write a message')} rows={3} maxLength={4000} required />
+              <select value={mention} onChange={(e) => setMention(e.target.value)} aria-label={t('Mention')}>
+                <option value="">{t('Mention nobody')}</option>
                 {overview.members.map((m) => (
                   <option key={m.actorId} value={m.actorId}>
                     @{m.displayName}
@@ -146,10 +149,10 @@ export function TopicsPage({ overview, onChanged, onError }: Props) {
               </select>
               <label className="check">
                 <input type="checkbox" checked={needsReply} disabled={mention === ''} onChange={(e) => setNeedsReply(e.target.checked)} />
-                Ask the mentioned member to reply
+                {t('Ask the mentioned member to reply')}
               </label>
               <button type="submit" disabled={body.trim() === '' || !actorId}>
-                Post
+                {t('Post')}
               </button>
             </form>
           </article>

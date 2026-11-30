@@ -1,7 +1,8 @@
 ﻿import { useEffect, useState } from 'react';
 import { api } from './api';
-import { Chip } from './ui';
+import { useI18n } from './i18n';
 import { LifecycleFlow } from './LifecycleFlow';
+import { Chip } from './ui';
 import type { Issue, Message, Overview } from './types';
 
 interface Props {
@@ -16,9 +17,10 @@ interface IssueDetail {
 }
 
 const ACTIONS = ['accept', 'block', 'unblock', 'submit', 'approve', 'reject', 'cancel'] as const;
-const OWNER_ACTIONS = new Set(['accept', 'block', 'unblock', 'submit']);
+type Action = (typeof ACTIONS)[number];
+const OWNER_ACTIONS = new Set<Action>(['accept', 'block', 'unblock', 'submit']);
 
-const LEGAL_FROM: Record<(typeof ACTIONS)[number], readonly string[]> = {
+const LEGAL_FROM: Record<Action, readonly string[]> = {
   accept: ['open'],
   block: ['in_progress'],
   unblock: ['blocked'],
@@ -29,11 +31,12 @@ const LEGAL_FROM: Record<(typeof ACTIONS)[number], readonly string[]> = {
 };
 
 /**
- * Explains why an action would be refused, using the same rules as the server.
- * This only sets the button state and the tooltip. The server still decides.
+ * Explains why an action would be refused, using the same rules as the server. Returns
+ * an English message, which the caller translates. This only sets the button state and
+ * the tooltip. The server still decides.
  */
-export function refusalReason(issue: Issue, actorId: string, action: (typeof ACTIONS)[number]): string | null {
-  if (!LEGAL_FROM[action].includes(issue.status)) return `The issue is ${issue.status}.`;
+export function refusalReason(issue: Issue, actorId: string, action: Action): string | null {
+  if (!LEGAL_FROM[action].includes(issue.status)) return 'The issue is {status}.';
   if (OWNER_ACTIONS.has(action)) return actorId === issue.ownerActorId ? null : 'Only the owner can do this.';
   if (action === 'cancel') return actorId === issue.createdByActorId ? null : 'Only the creator can cancel.';
   const approver = issue.reviewerActorId ?? issue.createdByActorId;
@@ -48,6 +51,7 @@ export function refusalReason(issue: Issue, actorId: string, action: (typeof ACT
  * button that the server would accept, and it shows the server's refusal.
  */
 export function IssuesPage({ overview, onChanged, onError }: Props) {
+  const { t } = useI18n();
   const humans = overview.members.filter((m) => m.kind === 'human');
   const [actorId, setActorId] = useState(humans[0]?.actorId ?? '');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -71,11 +75,11 @@ export function IssuesPage({ overview, onChanged, onError }: Props) {
   return (
     <section className="split">
       <div>
-        <h2>Issues</h2>
-        {humans.length === 0 && <p className="note">Add a person on the Team page to act on issues.</p>}
+        <h2>{t('Issues')}</h2>
+        {humans.length === 0 && <p className="note">{t('Add a person on the Team page to act on issues.')}</p>}
         <label>
-          Acting as
-          <select value={actorId} onChange={(e) => setActorId(e.target.value)} aria-label="Acting as">
+          {t('Acting as')}
+          <select value={actorId} onChange={(e) => setActorId(e.target.value)} aria-label={t('Acting as')}>
             {humans.map((h) => (
               <option key={h.actorId} value={h.actorId}>
                 {h.displayName}
@@ -86,20 +90,22 @@ export function IssuesPage({ overview, onChanged, onError }: Props) {
         <table>
           <thead>
             <tr>
-              <th>Title</th>
-              <th>Status</th>
-              <th>Owner</th>
-              <th>Version</th>
+              <th>{t('Title')}</th>
+              <th>{t('Status')}</th>
+              <th>{t('Owner')}</th>
+              <th>{t('Version')}</th>
             </tr>
           </thead>
           <tbody>
             {overview.issues.map((i) => (
               <tr key={i.id} className={i.id === selectedId ? 'selected' : ''} onClick={() => setSelectedId(i.id)}>
                 <td>{i.title}</td>
-                <td><Chip value={i.status} /></td>
+                <td>
+                  <Chip value={i.status} />
+                </td>
                 <td>{memberName(i.ownerActorId)}</td>
                 <td>
-                  {i.version} / owner {i.assignmentVersion}
+                  {i.version} / {t('owner')} {i.assignmentVersion}
                 </td>
               </tr>
             ))}
@@ -108,66 +114,73 @@ export function IssuesPage({ overview, onChanged, onError }: Props) {
       </div>
 
       <div>
-        {!detail && <p className="note">Select an issue to read it.</p>}
+        {!detail && <p className="note">{t('Select an issue to read it.')}</p>}
         {detail && (
           <article>
             <h2>{detail.issue.title}</h2>
             <p>
-              <strong>Goal.</strong> {detail.issue.goal}
+              <strong>{t('Goal.')}</strong> {detail.issue.goal}
             </p>
             <p>
-              <strong>Acceptance.</strong> {detail.issue.acceptance}
+              <strong>{t('Acceptance.')}</strong> {detail.issue.acceptance}
             </p>
             <p className="note">
-              Status {detail.issue.status}, owner {memberName(detail.issue.ownerActorId)}, reviewer{' '}
-              {memberName(detail.issue.reviewerActorId ?? detail.issue.createdByActorId)}, version {detail.issue.version}, assignment{' '}
-              {detail.issue.assignmentVersion}.
+              {t('Status {status}, owner {owner}, reviewer {reviewer}, version {version}, assignment {assignment}.', {
+                status: t(detail.issue.status === 'in_progress' ? 'in progress' : detail.issue.status),
+                owner: memberName(detail.issue.ownerActorId),
+                reviewer: memberName(detail.issue.reviewerActorId ?? detail.issue.createdByActorId),
+                version: detail.issue.version,
+                assignment: detail.issue.assignmentVersion,
+              })}
             </p>
             {detail.issue.unmetBlockers && detail.issue.unmetBlockers.length > 0 && (
-              <p className="warn">Blocked by {detail.issue.unmetBlockers.length} unfinished issue(s).</p>
+              <p className="warn">{t('Blocked by {n} unfinished issue(s).', { n: detail.issue.unmetBlockers.length })}</p>
             )}
 
             <LifecycleFlow status={detail.issue.status} />
 
             <div className="actions">
               <label>
-                Owner assignment version
+                {t('Owner assignment version')}
                 <input type="number" min={1} value={assignmentVersion} onChange={(e) => setAssignmentVersion(Number(e.target.value))} />
               </label>
-              {ACTIONS.map((action) => (
-                <button
-                  key={action}
-                  disabled={refusalReason(detail.issue, actorId, action) !== null}
-                  title={refusalReason(detail.issue, actorId, action) ?? 'Allowed for this member'}
-                  onClick={async () => {
-                    try {
-                      const body: Record<string, unknown> = {
-                        actorId,
-                        action,
-                        expectedVersion: detail.issue.version,
-                      };
-                      if (OWNER_ACTIONS.has(action)) body['expectedAssignmentVersion'] = assignmentVersion;
-                      await api('POST', `/api/issues/${detail.issue.id}/transition`, body);
-                      onChanged();
-                      setSelectedId(detail.issue.id);
-                    } catch (err) {
-                      onError(err);
-                    }
-                  }}
-                >
-                  {action}
-                </button>
-              ))}
+              {ACTIONS.map((action) => {
+                const reason = refusalReason(detail.issue, actorId, action);
+                return (
+                  <button
+                    key={action}
+                    disabled={reason !== null}
+                    title={reason === null ? t('Allowed for this member') : t(reason, { status: t(detail.issue.status === 'in_progress' ? 'in progress' : detail.issue.status) })}
+                    onClick={async () => {
+                      try {
+                        const body: Record<string, unknown> = {
+                          actorId,
+                          action,
+                          expectedVersion: detail.issue.version,
+                        };
+                        if (OWNER_ACTIONS.has(action)) body['expectedAssignmentVersion'] = assignmentVersion;
+                        await api('POST', `/api/issues/${detail.issue.id}/transition`, body);
+                        onChanged();
+                        setSelectedId(detail.issue.id);
+                      } catch (err) {
+                        onError(err);
+                      }
+                    }}
+                  >
+                    {t(action)}
+                  </button>
+                );
+              })}
             </div>
 
-            <h3>Thread</h3>
-            {detail.messages.items.length === 0 && <p className="note">No messages yet.</p>}
+            <h3>{t('Thread')}</h3>
+            {detail.messages.items.length === 0 && <p className="note">{t('No messages yet.')}</p>}
             <ol className="thread">
               {detail.messages.items.map((m) => (
                 <li key={m.id}>
                   <div className="note">
                     {memberName(m.authorActorId)} · {new Date(m.createdAt).toLocaleString()}
-                    {m.requiresResponse ? ' · needs a response' : ''}
+                    {m.requiresResponse ? ` · ${t('needs a response')}` : ''}
                   </div>
                   <div>{m.body}</div>
                 </li>
