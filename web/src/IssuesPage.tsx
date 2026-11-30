@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from 'react';
 import { api } from './api';
 import { Chip } from './ui';
+import { LifecycleFlow } from './LifecycleFlow';
 import type { Issue, Message, Overview } from './types';
 
 interface Props {
@@ -125,6 +126,8 @@ export function IssuesPage({ overview, onChanged, onError }: Props) {
             {detail.issue.unmetBlockers && detail.issue.unmetBlockers.length > 0 && (
               <p className="warn">Blocked by {detail.issue.unmetBlockers.length} unfinished issue(s).</p>
             )}
+
+            <LifecycleFlow status={detail.issue.status} />
 
             <div className="actions">
               <label>

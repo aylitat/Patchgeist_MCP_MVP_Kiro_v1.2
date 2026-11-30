@@ -42,7 +42,7 @@ const services = createServices(db);
 const projectId = services.identity.createProject('UI check project');
 const backendRole = services.identity.createRole(projectId, 'Backend', 'Owns the API and server.');
 const frontendRole = services.identity.createRole(projectId, 'Frontend', 'Owns the UI.');
-const humanRole = services.identity.createRole(projectId, 'Reviewer', 'Reviews and decides in the admin UI.');
+const humanRole = services.identity.createRole(projectId, 'Reviewer', 'Reviews and decides in the admin UI.', ['approve']);
 const joinAs = (roleId, name) => services.identity.join({ inviteCode: services.identity.createInvitation({ projectId, roleId }).code, displayName: name }).actorId;
 const agentA = joinAs(backendRole, 'Alice (backend)');
 const agentB = joinAs(frontendRole, 'Bob (frontend)');
@@ -126,6 +126,9 @@ try {
   assert.equal(await setField('input[type=password]', adminToken), true);
   assert.equal(await clickButton('Sign in'), true);
   await waitForText('Team');
+  await waitForText('Recent activity');
+  await screenshot('ui-e2e-0-home.png');
+  await clickTab('Team');
   await waitForText('Alice (backend)');
   note('logged in; Team shows both agents and the person');
   await screenshot('ui-e2e-1-team.png');

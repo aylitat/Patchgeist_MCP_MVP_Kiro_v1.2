@@ -5,13 +5,15 @@ import { InboxPage } from './InboxPage';
 import { InvitePage } from './InvitePage';
 import { IssuesPage } from './IssuesPage';
 import { ApprovalsPage } from './ApprovalsPage';
+import { DashboardPage } from './DashboardPage';
 import { TeamPage } from './TeamPage';
 import { TopicsPage } from './TopicsPage';
 import type { Overview, Project } from './types';
 
-type Tab = 'team' | 'invite' | 'issues' | 'topics' | 'approvals' | 'inbox' | 'activity';
+type Tab = 'home' | 'team' | 'invite' | 'issues' | 'topics' | 'approvals' | 'inbox' | 'activity';
 
 const TABS: { id: Tab; label: string }[] = [
+  { id: 'home', label: 'Home' },
   { id: 'team', label: 'Team' },
   { id: 'invite', label: 'Invitations' },
   { id: 'issues', label: 'Issues' },
@@ -23,7 +25,7 @@ const TABS: { id: Tab; label: string }[] = [
 
 export function App() {
   const [authed, setAuthed] = useState(getToken() !== null);
-  const [tab, setTab] = useState<Tab>('team');
+  const [tab, setTab] = useState<Tab>('home');
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -124,6 +126,7 @@ export function App() {
 
       {projectId && overview && (
         <main>
+          {tab === 'home' && <DashboardPage overview={overview} onNavigate={setTab} onError={handleError} />}
           {tab === 'team' && <TeamPage overview={overview} onChanged={refresh} onError={handleError} />}
           {tab === 'invite' && <InvitePage overview={overview} onError={handleError} />}
           {tab === 'issues' && <IssuesPage overview={overview} onChanged={refresh} onError={handleError} />}
