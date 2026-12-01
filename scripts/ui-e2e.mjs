@@ -1,4 +1,4 @@
-﻿// Drives the real admin UI in headless Chrome over the DevTools protocol.
+// Drives the real admin UI in headless Chrome over the DevTools protocol.
 //
 // Steps:
 //   1. Seed a fresh SQLite file: a project, roles, two agents that joined through
@@ -40,20 +40,31 @@ const note = (line) => {
 const db = openDatabase(dbPath);
 const services = createServices(db);
 const projectId = services.identity.createProject('UI check project');
-const backendRole = services.identity.createRole(projectId, 'Backend', 'Owns the API and server.');
+const backendRole = services.identity.createRole(projectId, 'Backend', 'Owns the API and server.', ['propose']);
 const frontendRole = services.identity.createRole(projectId, 'Frontend', 'Owns the UI.');
 const humanRole = services.identity.createRole(projectId, 'Reviewer', 'Reviews and decides in the admin UI.', ['approve']);
 const joinAs = (roleId, name) => services.identity.join({ inviteCode: services.identity.createInvitation({ projectId, roleId }).code, displayName: name }).actorId;
 const agentA = joinAs(backendRole, 'Alice (backend)');
 const agentB = joinAs(frontendRole, 'Bob (frontend)');
 const person = services.identity.createHumanActor({ projectId, roleId: humanRole, displayName: 'Dana (reviewer)' });
-const issue = services.issues.createIssue({
+// Agent A asks for the dispatch, the person approves it, and the issue is created by that approval.
+const dispatch = services.proposals.request({
   actorId: agentA,
-  ownerActorId: agentB,
-  reviewerActorId: person,
-  title: 'Paged items endpoint',
-  goal: 'The frontend needs a paged list of items.',
-  acceptance: 'GET /items returns items and next_cursor.',
+  kind: 'task.dispatch',
+  payload: {
+    ownerActorId: agentB,
+    reviewerActorId: person,
+    title: 'Paged items endpoint',
+    goal: 'The frontend needs a paged list of items.',
+    acceptance: 'GET /items returns items and next_cursor.',
+  },
+});
+const issue = { id: services.proposals.decide({ actorId: person, proposalId: dispatch.id, decision: 'approve' }).result.issue_id };
+// A second request stays pending, so the Approvals page has something for the person to decide in the browser.
+const pendingProposal = services.proposals.request({
+  actorId: agentA,
+  kind: 'task.dispatch',
+  payload: { ownerActorId: agentB, title: 'Retry policy', goal: 'Define retries.', acceptance: 'Retries documented.' },
 });
 services.issues.transition({ actorId: agentB, issueId: issue.id, action: 'accept', expectedVersion: 1, expectedAssignmentVersion: 1 });
 services.issues.transition({ actorId: agentB, issueId: issue.id, action: 'submit', expectedVersion: 2, expectedAssignmentVersion: 1 });
@@ -175,6 +186,19 @@ try {
   note('approve is disabled on the done issue, with the reason shown as the tooltip');
   await screenshot('ui-e2e-4-refusal.png');
 
+  // Approvals: the person approves the pending dispatch filed by agent A, from the Approvals page.
+  await clickTab('Approvals');
+  await waitForText('Retry policy');
+  const approveEnabled = await evaluate(`(() => { const row = [...document.querySelectorAll('tbody tr')].find(r => r.textContent.includes('Retry policy')); const b = row && [...row.querySelectorAll('button')].find(x => x.textContent.trim() === 'approve'); return Boolean(b) && !b.disabled; })()`);
+  assert.equal(approveEnabled, true, 'the person may approve a proposal an agent filed');
+  const clickedApprove = await evaluate(`(() => { const row = [...document.querySelectorAll('tbody tr')].find(r => r.textContent.includes('Retry policy')); const b = row && [...row.querySelectorAll('button')].find(x => x.textContent.trim() === 'approve'); if (!b || b.disabled) return false; b.click(); return true; })()`);
+  assert.equal(clickedApprove, true, 'the approve button on the pending dispatch was clicked');
+  await waitUntil(async () => (await fetchProposal(pendingProposal.id)).status === 'executed', 10000, 'the proposal was not executed');
+  const executed = await fetchProposal(pendingProposal.id);
+  assert.ok(executed.result?.issue_id, 'approving the dispatch created its issue');
+  note(`approved the dispatch from the Approvals page: proposal ${pendingProposal.id} executed, issue ${executed.result.issue_id}`);
+  await screenshot('ui-e2e-6-approvals.png');
+
   // Topics: the seeded topic and its message are readable in the UI.
   await clickTab('Topics');
   await waitForText('Release notes');
@@ -200,6 +224,13 @@ try {
 }
 
 // ----- helpers -----
+
+async function fetchProposal(proposalId) {
+  const page = await (await fetch(`${base}/api/proposals?actorId=${person}&limit=100`, { headers: { authorization: `Bearer ${adminToken}` } })).json();
+  const found = page.items.find((p) => p.id === proposalId);
+  assert.ok(found, `proposal ${proposalId} is listed`);
+  return found;
+}
 
 async function waitUntil(check, timeoutMs, message) {
   const started = Date.now();

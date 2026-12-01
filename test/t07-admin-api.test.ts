@@ -1,4 +1,4 @@
-﻿import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -130,7 +130,7 @@ describe('T07 human admin API', () => {
   });
 
   it('lets a human approve an issue in review, and refuses a stale version with 409', async () => {
-    const issue = services.issues.createIssue({ actorId: agentA, ownerActorId: agentB, reviewerActorId: human, title: 'Human review', goal: 'g', acceptance: 'a' });
+    const issue = services.issues.createDispatchedIssue({ actorId: agentA, ownerActorId: agentB, reviewerActorId: human, title: 'Human review', goal: 'g', acceptance: 'a' });
     services.issues.transition({ actorId: agentB, issueId: issue.id, action: 'accept', expectedVersion: 1, expectedAssignmentVersion: 1 });
     services.issues.transition({ actorId: agentB, issueId: issue.id, action: 'submit', expectedVersion: 2, expectedAssignmentVersion: 1 });
 
@@ -144,7 +144,7 @@ describe('T07 human admin API', () => {
   });
 
   it('refuses a human action the human is not entitled to, with 403', async () => {
-    const issue = services.issues.createIssue({ actorId: agentA, ownerActorId: agentB, title: 'Owner only', goal: 'g', acceptance: 'a' });
+    const issue = services.issues.createDispatchedIssue({ actorId: agentA, ownerActorId: agentB, title: 'Owner only', goal: 'g', acceptance: 'a' });
     const denied = await api('POST', `/api/issues/${issue.id}/transition`, {
       body: { actorId: human, action: 'accept', expectedVersion: 1, expectedAssignmentVersion: 1 },
     });
@@ -153,7 +153,7 @@ describe('T07 human admin API', () => {
   });
 
   it('shows an issue and its thread to a project member, and hides it from an outsider', async () => {
-    const issue = services.issues.createIssue({ actorId: agentA, ownerActorId: agentB, title: 'Visible', goal: 'g', acceptance: 'a' });
+    const issue = services.issues.createDispatchedIssue({ actorId: agentA, ownerActorId: agentB, title: 'Visible', goal: 'g', acceptance: 'a' });
     services.messages.postMessage({ actorId: agentB, issueId: issue.id, body: 'Started' });
     const visible = await api('GET', `/api/issues/${issue.id}?actorId=${human}`);
     assert.equal(visible.status, 200);
@@ -163,7 +163,7 @@ describe('T07 human admin API', () => {
   });
 
   it('reads an Actor inbox without acknowledging it', async () => {
-    const issue = services.issues.createIssue({ actorId: agentA, ownerActorId: agentB, title: 'Inbox peek', goal: 'g', acceptance: 'a' });
+    const issue = services.issues.createDispatchedIssue({ actorId: agentA, ownerActorId: agentB, title: 'Inbox peek', goal: 'g', acceptance: 'a' });
     const first = await api('GET', `/api/actors/${agentB}/inbox?limit=100`);
     assert.equal(first.status, 200);
     const items = (first.body['inbox'] as { items: { issueId: string; id: number; ackedAt: string | null }[] }).items;
@@ -185,7 +185,7 @@ describe('T07 human admin API', () => {
   });
 
   it('issues a takeover invitation for chosen issues, and the takeover appears in the handoff list', async () => {
-    const issue = services.issues.createIssue({ actorId: agentA, ownerActorId: agentB, title: 'Handoff through API', goal: 'g', acceptance: 'a' });
+    const issue = services.issues.createDispatchedIssue({ actorId: agentA, ownerActorId: agentB, title: 'Handoff through API', goal: 'g', acceptance: 'a' });
     const invite = await api('POST', '/api/takeover-invitations', {
       body: { projectId, roleId: backendRole, fromActorId: agentB, issueIds: [issue.id] },
     });

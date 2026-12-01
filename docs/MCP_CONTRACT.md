@@ -22,7 +22,7 @@
 - `workspace.sync`：按已验证 Actor 返回自有 Issue、未读/未 ACK Inbox、待答复请求、事件增量、可选角色信息；分页游标。
 
 **任务**
-- `issue.create`：指定真实 owner Actor（或者明确由管理员配置的 Role 待分配队列；MVP 优先 Actor）、目标、验收、依赖、幂等键。
+- `issue.create`：只能创建调用者自己负责的 Issue（`owner_actor_id` 省略或等于自己）、目标、验收、依赖、幂等键。指定他人为 owner 需用 `proposal.request`（`task.dispatch`），审批后由审批动作创建 Issue。
 - `issue.get`：`summary|context|history` 按需读取，非私密可授权跨 Actor 只读。
 - `issue.reply`：发送消息、`@mentions`、`requires_response`/`reply_to`；原子通知收件人。
 - `issue.update`：`accept|block|unblock|submit|approve|reject|cancel|reassign`；只有授权者且版本正确才成功；`submit` 不等于 `approve`。
@@ -42,7 +42,7 @@
 ## 3. 两个标准流程
 
 **新成员独立协作**
-`Web 创建 Backend/Frontend Role → 分别生成 Join Code → 两个独立聊天各自 join → whoami → A issue.create(owner=B) → B sync → issue.reply → issue.update(submit) → A approve`。
+`Web 创建 Backend/Frontend Role → 分别生成 Join Code → 两个独立聊天各自 join → whoami → A proposal.request(task.dispatch, owner=B) -> 人类 approve -> B sync → B sync → issue.reply → issue.update(submit) → A approve`。
 
 **新对话接班**
 `Web 选 Issue #X 与旧 Actor B → 生成 takeover Code → 新聊天 C join(takeover) → 服务端事务 reassign + version++ → C sync/read summary → C 继续工作 → B 旧提交 stale_assignment`。

@@ -1,4 +1,4 @@
-﻿// Automated end-to-end demonstration of the MCP-first collaboration flow.
+// Automated end-to-end demonstration of the MCP-first collaboration flow.
 //
 // Real processes and real SDK clients throughout:
 //   - the server is started as a child process (dist/src/web/serve.js) and restarted mid-run;
@@ -126,9 +126,9 @@ async function main() {
   // Setup through the admin API (the human operator's path).
   const project = await admin('POST', '/api/projects', { name: 'T08 demo' });
   const projectId = project.body.id;
-  const backend = (await admin('POST', '/api/roles', { projectId, name: 'Backend', profile: 'Owns the API and server.' })).body.id;
+  const backend = (await admin('POST', '/api/roles', { projectId, name: 'Backend', profile: 'Owns the API and server.', permissions: ['propose'] })).body.id;
   const frontend = (await admin('POST', '/api/roles', { projectId, name: 'Frontend', profile: 'Owns the UI.' })).body.id;
-  const reviewerRole = (await admin('POST', '/api/roles', { projectId, name: 'Reviewer', profile: 'Reviews in the admin UI.' })).body.id;
+  const reviewerRole = (await admin('POST', '/api/roles', { projectId, name: 'Reviewer', profile: 'Reviews and approves in the admin UI.', permissions: ['approve'] })).body.id;
   const dana = (await admin('POST', '/api/humans', { projectId, roleId: reviewerRole, displayName: 'Dana (reviewer)' })).body.actorId;
   check('setup', 'admin API creates the project, three roles and a person', project.status === 201 && dana, `project ${projectId.slice(0, 8)}`);
 
@@ -151,26 +151,23 @@ async function main() {
   check('join', 'a used invitation cannot be redeemed again', reuse.code === 'invite_used');
 
   // Assignment and notice.
-  const issue1 = await tool(chatA, 'issue.create', {
+  // Chat A cannot assign work to chat B directly. It files a dispatch proposal, and the person approves it.
+  const direct = await tool(chatA, 'issue.create', { session_capability: capA, owner_actor_id: joinB.data.actor_id, title: 'Direct', goal: 'g', acceptance: 'a' });
+  check('issue', 'chat A cannot create an issue owned by chat B directly', direct.code === 'scope_denied');
+  const filed1 = await tool(chatA, 'proposal.request', {
     session_capability: capA,
+    kind: 'task.dispatch',
     owner_actor_id: joinB.data.actor_id,
     reviewer_actor_id: dana,
     title: 'Paged items endpoint',
     goal: 'The frontend needs a paged list of items.',
     acceptance: 'GET /items returns items and next_cursor.',
-    idempotency_key: 'demo-issue-1',
   });
-  check('issue', 'chat A assigns issue 1 to chat B', !issue1.isError && issue1.data.owner_actor_id === joinB.data.actor_id && issue1.data.version === 1);
-  const replay = await tool(chatA, 'issue.create', {
-    session_capability: capA,
-    owner_actor_id: joinB.data.actor_id,
-    reviewer_actor_id: dana,
-    title: 'Paged items endpoint',
-    goal: 'The frontend needs a paged list of items.',
-    acceptance: 'GET /items returns items and next_cursor.',
-    idempotency_key: 'demo-issue-1',
-  });
-  check('issue', 'retrying the same create with its key returns the same issue', replay.data.issue_id === issue1.data.issue_id);
+  check('issue', 'chat A files a dispatch proposal for chat B, which is pending', !filed1.isError && filed1.data.status === 'pending');
+  const decided1 = await admin('POST', `/api/proposals/${filed1.data.proposal_id}/decide`, { actorId: dana, decision: 'approve', reason: 'Needed for the UI.' });
+  check('issue', 'the reviewer approves the dispatch and the issue is created', decided1.status === 200 && decided1.body.status === 'executed');
+  const issue1 = await tool(chatB, 'issue.get', { session_capability: capB, issue_id: decided1.body.result.issue_id });
+  check('issue', 'chat B sees issue 1 as its own, created by chat A at version 1', !issue1.isError && issue1.data.owner_actor_id === joinB.data.actor_id && issue1.data.created_by_actor_id === joinA.data.actor_id && issue1.data.version === 1);
 
   const bobSync = await tool(chatB, 'workspace.sync', { session_capability: capB });
   const bobNotice = bobSync.data.inbox.items.find((i) => i.issue_id === issue1.data.issue_id && i.kind === 'issue.assigned');
@@ -209,7 +206,17 @@ async function main() {
   check('topic', 'chat A reads the topic the person opened', topicRead.data.messages.items.length === 1);
 
   // Takeover: issue 2 moves from chat B to a successor chat C.
-  const issue2 = await tool(chatA, 'issue.create', { session_capability: capA, owner_actor_id: joinB.data.actor_id, title: 'Retry policy', goal: 'Define retries.', acceptance: 'Retries documented.' });
+  const filed2 = await tool(chatA, 'proposal.request', {
+    session_capability: capA,
+    kind: 'task.dispatch',
+    owner_actor_id: joinB.data.actor_id,
+    title: 'Retry policy',
+    goal: 'Define retries.',
+    acceptance: 'Retries documented.',
+  });
+  const decided2 = await admin('POST', `/api/proposals/${filed2.data.proposal_id}/decide`, { actorId: dana, decision: 'approve' });
+  const issue2 = await tool(chatB, 'issue.get', { session_capability: capB, issue_id: decided2.body.result.issue_id });
+  check('takeover', 'issue 2 was dispatched through a second approved proposal', decided2.status === 200 && !issue2.isError);
   await tool(chatB, 'issue.update', { session_capability: capB, issue_id: issue2.data.issue_id, action: 'accept', expected_version: 1, expected_assignment_version: 1 });
   const note = await tool(chatB, 'issue.reply', { session_capability: capB, issue_id: issue2.data.issue_id, body: 'My note before leaving.' });
   check('takeover', 'chat B works on issue 2 and leaves a note', !note.isError);

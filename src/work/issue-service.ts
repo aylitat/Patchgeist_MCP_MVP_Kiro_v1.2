@@ -78,9 +78,11 @@ export class IssueService {
   }
 
   /**
-   * Creates an issue owned by `ownerActorId`. `actorId` is the already-verified
-   * caller. With `idempotencyKey`, a retry with the same payload returns the
-   * stored result, and a retry with a different payload is refused.
+   * Creates an issue owned by the caller. `actorId` is the already-verified caller.
+   * Assigning an issue to another Actor needs an approved `task.dispatch` proposal,
+   * so that case is refused here and goes through `createDispatchedIssue`.
+   * With `idempotencyKey`, a retry with the same payload returns the stored result,
+   * and a retry with a different payload is refused.
    */
   createIssue(input: {
     actorId: string;
@@ -91,14 +93,30 @@ export class IssueService {
     reviewerActorId?: string | undefined;
     idempotencyKey?: string | undefined;
   }): IssueRecord {
-    const payload = {
-      owner: input.ownerActorId,
-      reviewer: input.reviewerActorId ?? null,
-      title: input.title,
-      goal: input.goal,
-      acceptance: input.acceptance,
-    };
-    return runIdempotent(this.db, input.actorId, 'issue.create', input.idempotencyKey, payload, () => this.createCore(input));
+    if (input.ownerActorId !== input.actorId) {
+      throw new DomainError(
+        'scope_denied',
+        'Assigning an issue to another Actor needs an approved task.dispatch proposal. File one with proposal.request.',
+      );
+    }
+    return runIdempotent(this.db, input.actorId, 'issue.create', input.idempotencyKey, createPayload(input), () => this.createCore(input));
+  }
+
+  /**
+   * Creates an issue assigned to another Actor. Only `ProposalService` calls this, and
+   * only inside the transaction where an approver approved a `task.dispatch` proposal.
+   * It must not be exposed over MCP or the admin API. `actorId` is the proposal's requester.
+   */
+  createDispatchedIssue(input: {
+    actorId: string;
+    ownerActorId: string;
+    title: string;
+    goal: string;
+    acceptance: string;
+    reviewerActorId?: string | undefined;
+    idempotencyKey?: string | undefined;
+  }): IssueRecord {
+    return runIdempotent(this.db, input.actorId, 'issue.create', input.idempotencyKey, createPayload(input), () => this.createCore(input));
   }
 
   /** Reads an issue. Any active Actor in the same project may read it. */
@@ -424,6 +442,23 @@ function canonicalJson(value: unknown): string {
     .sort()
     .map((key) => [key, record[key]]);
   return JSON.stringify(Object.fromEntries(sorted));
+}
+
+/** The fields that identify a create request. A retry with the same key must match these exactly. */
+function createPayload(input: {
+  ownerActorId: string;
+  reviewerActorId?: string | undefined;
+  title: string;
+  goal: string;
+  acceptance: string;
+}): Record<string, unknown> {
+  return {
+    owner: input.ownerActorId,
+    reviewer: input.reviewerActorId ?? null,
+    title: input.title,
+    goal: input.goal,
+    acceptance: input.acceptance,
+  };
 }
 
 function requireText(value: string, field: string, maxLength: number): string {

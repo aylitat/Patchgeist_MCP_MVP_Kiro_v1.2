@@ -1,4 +1,4 @@
-﻿{
+{
     "name":  "patchgeist",
     "version":  "0.0.1",
     "private":  true,
@@ -14,7 +14,7 @@
                     "test":  "npm run build \u0026\u0026 node --test --test-reporter=spec \"dist/test/*.test.js\"",
                     "typecheck:web":  "tsc -p web/tsconfig.json --noEmit",
                     "build:web":  "vite build --config web/vite.config.ts",
-                    "serve":  "npm run build \u0026\u0026 node dist/src/web/serve.js"
+                    "serve":  "npm run build \u0026\u0026 node --env-file-if-exists=.env dist/src/web/serve.js"
                 },
     "dependencies":  {
                          "@modelcontextprotocol/client":  "2.4.0",

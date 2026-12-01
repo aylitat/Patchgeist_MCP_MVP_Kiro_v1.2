@@ -1,4 +1,4 @@
-﻿import { after, before, describe, it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { DomainError, type ErrorCode } from '../src/identity/errors.js';
 import { startHttpHost, type RunningHttpHost } from '../src/mcp/http-host.js';
@@ -136,7 +136,7 @@ describe('T10 proposals: requests that a decision-maker approves before anything
   });
 
   it('hands over issues through an approved takeover proposal, and the successor joins with the claimed code', () => {
-    const issue = s.issues.createIssue({ actorId: lead, ownerActorId: backendAgent, title: 'Handover via proposal', goal: 'g', acceptance: 'a' });
+    const issue = s.issues.createDispatchedIssue({ actorId: lead, ownerActorId: backendAgent, title: 'Handover via proposal', goal: 'g', acceptance: 'a' });
     const proposal = s.proposals.request({
       actorId: coordinator,
       kind: 'invite.takeover',

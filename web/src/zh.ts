@@ -203,6 +203,11 @@ export const ZH: Record<string, string> = {
   'role': '角色',
   'by': '由',
   'Reason': '理由',
+  'Goal': '目标',
+  'Acceptance': '验收标准',
+  'Reviewer': '审阅人',
+  'Status': '状态',
+  'decline': '拒绝',
 
   // inbox
   'Read-only. Reading does not acknowledge items. An acknowledgement is the actor\'s own action, and it does not answer a request.': '只读。查看不会确认任何条目。确认是 Actor 自己的操作，并不等于已回复请求。',

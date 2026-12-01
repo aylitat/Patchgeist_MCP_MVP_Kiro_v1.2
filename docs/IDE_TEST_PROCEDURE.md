@@ -1,4 +1,4 @@
-﻿# Kiro IDE 标准测试流程（真实对话验收）
+# Kiro IDE 标准测试流程（真实对话验收）
 
 本流程用来验证：同一个 Kiro 窗口、同一个模型的多个对话，能否各自入职为不同的 Actor，并完成协作、接班和重启恢复。自动化演示 `scripts/e2e-demo.mjs` 已用 SDK 客户端验证了这些行为，本流程负责在真实 IDE 里验证。
 
@@ -88,21 +88,21 @@
 
 ### 5.1 对话 A 分配 Issue
 
-在**对话 A** 中，让它调用 `issue.create`，参数如下（把尖括号内容替换掉）：
+在**对话 A** 中，让它先调用 `proposal.request`，参数如下（把尖括号内容替换掉）。`issue.create` 不能指定其他 Actor 为 owner，会返回 `scope_denied`：
 
 ```json
 {
   "session_capability": "<A 的 session_capability>",
+  "kind": "task.dispatch",
   "owner_actor_id": "<B 的 actor_id>",
   "reviewer_actor_id": "<Dana 的 actor_id>",
   "title": "Paged items endpoint",
   "goal": "The frontend needs a paged list of items.",
-  "acceptance": "GET /items returns items and next_cursor.",
-  "idempotency_key": "ide-issue-1"
+  "acceptance": "GET /items returns items and next_cursor."
 }
 ```
 
-期望：`isError` 为 false；`status` 为 `open`；`version` 为 1；`assignment_version` 为 1。记下返回的 `issue_id`，下面称为 **ISSUE**。
+期望：`isError` 为 false；`status` 为 `pending`。然后由 **Dana** 在审批页（或 `POST /api/proposals/<proposal_id>/decide`，`decision="approve"`）批准。批准后，`proposal.list` 中该提案的 `result.issue_id` 即为 **ISSUE**；对话 B 用 `issue.get` 读取它，期望 `version` 为 1，`assignment_version` 为 1。
 
 ### 5.2 对话 A 确认自己收不到 B 的通知
 
@@ -239,7 +239,7 @@
 
 ## 6. 接班（对话 B 到对话 C）
 
-1. 让对话 A 再创建第二个 Issue（`owner_actor_id` 填对话 B，`reviewer_actor_id` 填 Dana），记下 `issue_id`（下称 ISSUE2）。
+1. 让对话 A 再提交一个 `task.dispatch` 提案（`owner_actor_id` 填对话 B），由 Dana 批准，记下批准后的 `issue_id`（下称 ISSUE2）。
    - 之后检查：`version` 为 1，`assignment_version` 为 1。
 2. 在对话 B 中接受 ISSUE2：`issue.update`，`action="accept"`，`expected_version=1`，`expected_assignment_version=1`。期望 `status` 为 `in_progress`，`version` 为 2。
 3. 在对话 B 中给 ISSUE2 留一条说明：`issue.reply`，`issue_id` 为 ISSUE2，`body` 为 "My note before leaving."。

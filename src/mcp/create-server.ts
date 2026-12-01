@@ -214,8 +214,9 @@ export function createPatchgeistServer(services: Services, options: PatchgeistSe
     {
       title: 'Create issue',
       description:
-        'Create an issue. Required: title, goal, acceptance. Optional: owner_actor_id (defaults to you, the caller), reviewer_actor_id, idempotency_key. ' +
-        'The owner is notified when it is someone else. Use idempotency_key so a retry does not create a second issue.',
+        'Create an issue that you own. Required: title, goal, acceptance. Optional: owner_actor_id (must be you, or omitted), reviewer_actor_id, idempotency_key. ' +
+        'To assign work to another Actor, file a task.dispatch proposal with proposal.request; it is created when an approver approves it. ' +
+        'Use idempotency_key so a retry does not create a second issue.',
       inputSchema: z
         .object({
           session_capability: capability,

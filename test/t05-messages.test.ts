@@ -118,7 +118,7 @@ describe('T05 topics, messages, mentions and response requests', () => {
   });
 
   it('refuses a reply that points into a different thread', () => {
-    const issue = issues.createIssue({ actorId: alice, ownerActorId: bob, title: 'Thread issue', goal: 'g', acceptance: 'a' });
+    const issue = issues.createDispatchedIssue({ actorId: alice, ownerActorId: bob, title: 'Thread issue', goal: 'g', acceptance: 'a' });
     const issueMessage = messages.postMessage({ actorId: alice, issueId: issue.id, body: 'On the issue' });
     expectCode(() => messages.postMessage({ actorId: bob, topicId, body: 'Wrong thread', replyToMessageId: issueMessage.id }), 'invalid_input');
   });
@@ -129,7 +129,7 @@ describe('T05 topics, messages, mentions and response requests', () => {
   });
 
   it('posts on an issue thread, reads it back, and hides an issue from another project', () => {
-    const issue = issues.createIssue({ actorId: alice, ownerActorId: bob, title: 'Discussed issue', goal: 'g', acceptance: 'a' });
+    const issue = issues.createDispatchedIssue({ actorId: alice, ownerActorId: bob, title: 'Discussed issue', goal: 'g', acceptance: 'a' });
     messages.postMessage({ actorId: bob, issueId: issue.id, body: 'Working on it' });
     const thread = messages.readThread({ actorId: alice, issueId: issue.id });
     assert.equal(thread.topic, null);

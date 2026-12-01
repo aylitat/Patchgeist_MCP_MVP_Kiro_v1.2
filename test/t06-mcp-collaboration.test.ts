@@ -1,4 +1,4 @@
-﻿import { after, before, describe, it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/client';
 import { IdentityService } from '../src/identity/identity-service.js';
@@ -46,9 +46,12 @@ describe('T06 MCP collaboration between independent chats', () => {
   });
 
   it('runs the same-model two-chat flow: assign, notice, reply, submit, approve, with history kept per Actor', async () => {
+    const leadRole = ws.admin.createRole(ws.projectId, 'Lead', 'Files dispatch proposals.', ['propose']);
+    const approverRole = ws.admin.createRole(ws.projectId, 'Approver', 'Approves proposals.', ['approve']);
+    const dana = ws.admin.createHumanActor({ projectId: ws.projectId, roleId: approverRole, displayName: 'Dana' });
     const chatA = await chat('chat-A-backend');
     const chatB = await chat('chat-B-frontend');
-    const joinA = await callTool(chatA, 'workspace.join', { invite_code: ws.admin.createInvitation({ projectId: ws.projectId, roleId: ws.backendRoleId }).code, mode: 'new', display_name: 'Alice' });
+    const joinA = await callTool(chatA, 'workspace.join', { invite_code: ws.admin.createInvitation({ projectId: ws.projectId, roleId: leadRole }).code, mode: 'new', display_name: 'Alice' });
     const joinB = await callTool(chatB, 'workspace.join', { invite_code: ws.admin.createInvitation({ projectId: ws.projectId, roleId: ws.frontendRoleId }).code, mode: 'new', display_name: 'Bob' });
     assert.equal(joinA.isError, false, joinA.rawText);
     assert.equal(joinB.isError, false, joinB.rawText);
@@ -57,28 +60,36 @@ describe('T06 MCP collaboration between independent chats', () => {
     const actorA = joinA.data['actor_id'] as string;
     const actorB = joinB.data['actor_id'] as string;
 
-    const created = await callTool(chatA, 'issue.create', {
+    // Assigning work to another Actor is refused by issue.create and goes through an approved proposal.
+    const direct = await callTool(chatA, 'issue.create', {
       session_capability: capA,
       owner_actor_id: actorB,
       title: 'Expose /items endpoint',
       goal: 'Frontend needs a paged list of items',
       acceptance: 'GET /items returns 200 with items and next_cursor',
-      idempotency_key: 'create-items-1',
     });
-    assert.equal(created.isError, false, created.rawText);
-    const issueId = created.data['issue_id'] as string;
-    assert.equal(created.data['owner_actor_id'], actorB);
-    assert.equal(created.data['version'], 1);
+    assert.equal(errorCodeOf(direct), 'scope_denied', 'issue.create cannot assign to another Actor');
 
-    const replay = await callTool(chatA, 'issue.create', {
+    const filed = await callTool(chatA, 'proposal.request', {
       session_capability: capA,
+      kind: 'task.dispatch',
       owner_actor_id: actorB,
       title: 'Expose /items endpoint',
       goal: 'Frontend needs a paged list of items',
       acceptance: 'GET /items returns 200 with items and next_cursor',
-      idempotency_key: 'create-items-1',
     });
-    assert.equal(replay.data['issue_id'], issueId, 'a retry over MCP returns the same issue');
+    assert.equal(filed.isError, false, filed.rawText);
+    const deciderOverMcp = await callTool(chatA, 'proposal.decide', { session_capability: capA, proposal_id: filed.data['proposal_id'] as string, decision: 'approve' });
+    assert.equal(errorCodeOf(deciderOverMcp), 'scope_denied', 'the requester cannot approve its own proposal');
+
+    const dispatched = createServices(ws.db).proposals.decide({ actorId: dana, proposalId: filed.data['proposal_id'] as string, decision: 'approve' });
+    assert.equal(dispatched.status, 'executed');
+    const issueId = dispatched.result?.['issue_id'] as string;
+    const created = await callTool(chatB, 'issue.get', { session_capability: capB, issue_id: issueId });
+    assert.equal(created.isError, false, created.rawText);
+    assert.equal(created.data['owner_actor_id'], actorB);
+    assert.equal(created.data['created_by_actor_id'], actorA, 'the requester is the creator of the dispatched issue');
+    assert.equal(created.data['version'], 1);
 
     const bobSync = await callTool(chatB, 'workspace.sync', { session_capability: capB });
     const bobInbox = (bobSync.data['inbox'] as { items: { issue_id: string; kind: string }[] }).items;
@@ -161,7 +172,7 @@ describe('T06 MCP collaboration between independent chats', () => {
 
     const members = await callTool(chatA, 'workspace.members', { session_capability: capA });
     const names = (members.data['members'] as { display_name: string }[]).map((m) => m.display_name).sort();
-    assert.deepEqual(names, ['Alice', 'Bob']);
+    assert.deepEqual(names, ['Alice', 'Bob'], 'the MCP member list shows agents only');
   });
 
   it('gives a clear error for a stale version, a forged actor field, and a missing capability', async () => {
@@ -198,7 +209,7 @@ describe('T06 MCP collaboration between independent chats', () => {
     const actorB = joinB.data['actor_id'] as string;
     const creator = ws.admin.join({ inviteCode: ws.admin.createInvitation({ projectId: ws.projectId, roleId: ws.backendRoleId }).code, displayName: 'Creator' }).actorId;
 
-    const issue = createServices(ws.db).issues.createIssue({ actorId: creator, ownerActorId: actorB, title: 'Handover me', goal: 'Goal H', acceptance: 'Acceptance H' });
+    const issue = createServices(ws.db).issues.createDispatchedIssue({ actorId: creator, ownerActorId: actorB, title: 'Handover me', goal: 'Goal H', acceptance: 'Acceptance H' });
     const before = await callTool(chatB, 'issue.reply', { session_capability: capB, issue_id: issue.id, body: 'Here is my note before leaving' });
     assert.equal(before.isError, false, before.rawText);
 

@@ -58,7 +58,7 @@ export function LifecycleFlow({ status }: { status: string }) {
           </marker>
           <linearGradient id={`lit-${markerId}`} x1="0" x2="1">
             <stop offset="0%" stopColor="#8b5cf6" />
-            <stop offset="100%" stopColor="#22d3ee" />
+            <stop offset="100%" stopColor="#facc15" />
           </linearGradient>
         </defs>
 
@@ -70,7 +70,7 @@ export function LifecycleFlow({ status }: { status: string }) {
           const isLit = edge.from === status;
           const d = edge.curve ? `M ${start.x} ${start.y} Q ${mid.x} ${mid.y} ${end.x} ${end.y}` : `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
           return (
-            <g key={`${edge.from}-${edge.to}-${edge.action}`} className={isLit ? 'edge lit' : 'edge'} style={{ color: isLit ? '#67e8f9' : '#4b5170' }}>
+            <g key={`${edge.from}-${edge.to}-${edge.action}`} className={isLit ? 'edge lit' : 'edge'} style={{ color: isLit ? '#fef08a' : '#3b3566' }}>
               <path d={d} fill="none" stroke={isLit ? `url(#lit-${markerId})` : 'currentColor'} strokeWidth={isLit ? 2.4 : 1.5} strokeDasharray={isLit ? '7 6' : undefined} markerEnd={`url(#arrow-${markerId})`} />
               <text x={mid.x} y={mid.y - 6} textAnchor="middle" className="edge-label" opacity={isLit ? 1 : 0.45}>
                 {t(edge.action)}

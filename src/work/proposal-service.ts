@@ -148,7 +148,7 @@ export class ProposalService {
           .run(input.actorId, reason, now, proposal.id);
       } else if (proposal.kind === 'task.dispatch') {
         const payload = JSON.parse(proposal.payload) as DispatchPayload;
-        const issue = this.issues.createIssue({
+        const issue = this.issues.createDispatchedIssue({
           actorId: proposal.requested_by_actor_id,
           ownerActorId: payload.ownerActorId,
           reviewerActorId: payload.reviewerActorId,

@@ -1,20 +1,22 @@
-2026-11-30T10:07:54.695Z  seeded C:\Users\KKOSGPT\AppData\Local\Temp\patchgeist-ui-e2e-laWrz8\ui-e2e.sqlite: project, 3 roles, 2 agents, 1 person, issue 78487ecd-17f2-4bf2-ab51-9f94fe1be5d0 in review
-2026-11-30T10:07:54.969Z  server up at http://127.0.0.1:7842
-2026-11-30T10:07:55.833Z  screenshot ui-e2e-0-home.png
-2026-11-30T10:07:55.980Z  screenshot ui-e2e-0-home-zh.png
-2026-11-30T10:07:55.985Z  language switch works both ways
-2026-11-30T10:07:56.012Z  logged in; Team shows both agents and the person
-2026-11-30T10:07:56.138Z  screenshot ui-e2e-1-team.png
-2026-11-30T10:07:56.358Z  invitation code displayed (prefix pgi_, 36 characters)
-2026-11-30T10:07:56.510Z  screenshot ui-e2e-2-invitation.png
-2026-11-30T10:07:56.731Z  clicked approve as the person
-2026-11-30T10:07:56.867Z  screenshot ui-e2e-3-issue-approved.png
-2026-11-30T10:07:56.885Z  server state: issue 78487ecd-17f2-4bf2-ab51-9f94fe1be5d0 is done, version 4
-2026-11-30T10:07:56.886Z  approve is disabled on the done issue, with the reason shown as the tooltip
-2026-11-30T10:07:57.011Z  screenshot ui-e2e-4-refusal.png
-2026-11-30T10:07:57.231Z  topic thread readable in the UI
-2026-11-30T10:07:57.359Z  screenshot ui-e2e-5-topics.png
-2026-11-30T10:07:57.359Z  UI end-to-end check passed
+2026-11-30T13:17:45.245Z  seeded C:\Users\KKOSGPT\AppData\Local\Temp\patchgeist-ui-e2e-tXR6iy\ui-e2e.sqlite: project, 3 roles, 2 agents, 1 person, issue b952d10a-db59-490f-8020-e60fcc78e2ba in review
+2026-11-30T13:17:45.520Z  server up at http://127.0.0.1:7842
+2026-11-30T13:17:46.495Z  screenshot ui-e2e-0-home.png
+2026-11-30T13:17:46.740Z  screenshot ui-e2e-0-home-zh.png
+2026-11-30T13:17:46.745Z  language switch works both ways
+2026-11-30T13:17:46.774Z  logged in; Team shows both agents and the person
+2026-11-30T13:17:46.964Z  screenshot ui-e2e-1-team.png
+2026-11-30T13:17:47.186Z  invitation code displayed (prefix pgi_, 36 characters)
+2026-11-30T13:17:47.413Z  screenshot ui-e2e-2-invitation.png
+2026-11-30T13:17:47.635Z  clicked approve as the person
+2026-11-30T13:17:47.861Z  screenshot ui-e2e-3-issue-approved.png
+2026-11-30T13:17:47.874Z  server state: issue b952d10a-db59-490f-8020-e60fcc78e2ba is done, version 4
+2026-11-30T13:17:47.875Z  approve is disabled on the done issue, with the reason shown as the tooltip
+2026-11-30T13:17:48.080Z  screenshot ui-e2e-4-refusal.png
+2026-11-30T13:17:48.316Z  approved the dispatch from the Approvals page: proposal cdc50755-5e72-4df3-bd84-78c422b05cd3 executed, issue 1e1f43e5-ddf8-461c-a460-d92ba25e213b
+2026-11-30T13:17:48.498Z  screenshot ui-e2e-6-approvals.png
+2026-11-30T13:17:48.714Z  topic thread readable in the UI
+2026-11-30T13:17:48.926Z  screenshot ui-e2e-5-topics.png
+2026-11-30T13:17:48.927Z  UI end-to-end check passed
 
 server stderr:
 Patchgeist listening on http://127.0.0.1:7842

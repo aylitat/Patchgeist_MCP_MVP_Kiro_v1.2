@@ -1,4 +1,4 @@
-﻿import { after, before, describe, it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { DatabaseSync } from 'node:sqlite';
 import { openDatabase } from '../src/db/database.js';
@@ -45,7 +45,7 @@ describe('T04 issues, lifecycle, dependencies, inbox and idempotency', () => {
   });
 
   function newIssue(title: string, extra: { reviewer?: string; key?: string; owner?: string } = {}) {
-    return issues.createIssue({
+    return issues.createDispatchedIssue({
       actorId: creator,
       ownerActorId: extra.owner ?? owner,
       title,
@@ -206,8 +206,8 @@ describe('T04 issues, lifecycle, dependencies, inbox and idempotency', () => {
   });
 
   it('scopes idempotency keys to the calling Actor, so another Actor may reuse the same key', () => {
-    const mine = issues.createIssue({ actorId: creator, ownerActorId: owner, title: 'Scoped', goal: 'g', acceptance: 'a', idempotencyKey: 'shared-key' });
-    const theirs = issues.createIssue({ actorId: reviewer, ownerActorId: owner, title: 'Scoped', goal: 'g', acceptance: 'a', idempotencyKey: 'shared-key' });
+    const mine = issues.createDispatchedIssue({ actorId: creator, ownerActorId: owner, title: 'Scoped', goal: 'g', acceptance: 'a', idempotencyKey: 'shared-key' });
+    const theirs = issues.createDispatchedIssue({ actorId: reviewer, ownerActorId: owner, title: 'Scoped', goal: 'g', acceptance: 'a', idempotencyKey: 'shared-key' });
     assert.notEqual(mine.id, theirs.id);
   });
 
@@ -251,7 +251,7 @@ describe('T04 issues, lifecycle, dependencies, inbox and idempotency', () => {
   it('pages unacknowledged inbox items by cursor with no duplicates or gaps', () => {
     const bulkOwner = join(ws.admin, ws.projectId, ws.frontendRoleId, 'Bulk owner');
     for (let i = 0; i < 25; i += 1) {
-      issues.createIssue({ actorId: creator, ownerActorId: bulkOwner, title: `Bulk ${i}`, goal: 'g', acceptance: 'a' });
+      issues.createDispatchedIssue({ actorId: creator, ownerActorId: bulkOwner, title: `Bulk ${i}`, goal: 'g', acceptance: 'a' });
     }
     const seen: number[] = [];
     let cursor: string | undefined;
@@ -276,7 +276,7 @@ describe('T04 issues, lifecycle, dependencies, inbox and idempotency', () => {
       const view = after.getIssue({ actorId: owner, issueId: issue.id });
       assert.equal(view.status, 'in_progress');
       assert.equal(view.version, 2);
-      const replay = after.createIssue({ actorId: creator, ownerActorId: owner, title: 'Survives restart', goal: issue.goal, acceptance: issue.acceptance, idempotencyKey: 'restart-key' });
+      const replay = after.createDispatchedIssue({ actorId: creator, ownerActorId: owner, title: 'Survives restart', goal: issue.goal, acceptance: issue.acceptance, idempotencyKey: 'restart-key' });
       assert.equal(replay.id, issue.id, 'the idempotency record survived the restart');
       assert.equal(syncActor(reopened, creator, { limit: 100 }).inbox.items.length, pending);
     } finally {
@@ -321,7 +321,7 @@ describe('T04 after a takeover, the predecessor cannot move an issue', () => {
   it('refuses the predecessor, and accepts the successor only with the new assignment version', () => {
     const creator = ws.admin.join({ inviteCode: ws.admin.createInvitation({ projectId: ws.projectId, roleId: ws.frontendRoleId }).code, displayName: 'C' }).actorId;
     const predecessor = ws.admin.join({ inviteCode: ws.admin.createInvitation({ projectId: ws.projectId, roleId: ws.backendRoleId }).code, displayName: 'B' }).actorId;
-    const issue = issues.createIssue({ actorId: creator, ownerActorId: predecessor, title: 'Handover', goal: 'g', acceptance: 'a' });
+    const issue = issues.createDispatchedIssue({ actorId: creator, ownerActorId: predecessor, title: 'Handover', goal: 'g', acceptance: 'a' });
 
     const invite = ws.admin.createTakeoverInvitation({ projectId: ws.projectId, roleId: ws.backendRoleId, fromActorId: predecessor, issueIds: [issue.id] });
     const successor = ws.admin.join({ inviteCode: invite.code, mode: 'takeover', displayName: 'D' }).actorId;
