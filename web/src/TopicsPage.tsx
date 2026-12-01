@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import { useI18n } from './i18n';
+import { Panel } from './components/echo/panel';
 import type { Message, Overview } from './types';
+import { Field } from './components/echo/field';
+import { HardwareButton } from './components/echo/hardware-button';
+import { Checkbox } from './components/echo/checkbox';
+import { Item } from './components/echo/item';
+import { Select } from './components/echo/select';
+import { Textarea } from './components/echo/textarea';
 
 interface Props {
   overview: Overview;
@@ -43,26 +50,23 @@ export function TopicsPage({ overview, onChanged, onError }: Props) {
   }, [selectedId, actorId, onError, overview]);
 
   return (
-    <section className="split">
+    <Panel className="split page-card">
       <div>
         <h2>{t('Topics')}</h2>
         {humans.length === 0 && <p className="note">{t('Add a person on the Team page to post.')}</p>}
         <label>
           {t('Posting as')}
-          <select value={actorId} onChange={(e) => setActorId(e.target.value)} aria-label={t('Posting as')}>
-            {humans.map((h) => (
-              <option key={h.actorId} value={h.actorId}>
-                {h.displayName}
-              </option>
-            ))}
-          </select>
+          <Select
+            aria-label={t('Posting as')}
+            value={actorId}
+            onValueChange={(value) => setActorId(value)}
+            options={humans.map((h) => ({ value: h.actorId, label: h.displayName }))}
+          />
         </label>
         <ul className="list">
           {overview.topics.map((item) => (
-            <li key={item.id}>
-              <button className={`link-row ${item.id === selectedId ? 'active' : ''}`} onClick={() => setSelectedId(item.id)}>
-                {item.title}
-              </button>
+            <li key={item.id} className={item.id === selectedId ? 'is-selected' : undefined}>
+              <Item title={item.title} onClick={() => setSelectedId(item.id)} />
             </li>
           ))}
           {overview.topics.length === 0 && <li className="note">{t('No topics yet.')}</li>}
@@ -87,11 +91,11 @@ export function TopicsPage({ overview, onChanged, onError }: Props) {
           }}
         >
           <h3>{t('New topic')}</h3>
-          <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder={t('Title')} maxLength={200} required />
-          <input value={newChannel} onChange={(e) => setNewChannel(e.target.value)} placeholder={t('Channel (optional)')} maxLength={60} />
-          <button type="submit" disabled={!actorId || newTitle.trim() === ''}>
+          <Field aria-label={t('Title')} value={newTitle} onValueChange={(value) => setNewTitle(value)} placeholder={t('Title')} maxLength={200} required />
+          <Field aria-label={t('Channel (optional)')} value={newChannel} onValueChange={(value) => setNewChannel(value)} placeholder={t('Channel (optional)')} maxLength={60} />
+          <HardwareButton variant="primary" type="submit" disabled={!actorId || newTitle.trim() === ''}>
             {t('Open topic')}
-          </button>
+          </HardwareButton>
         </form>
       </div>
 
@@ -138,26 +142,27 @@ export function TopicsPage({ overview, onChanged, onError }: Props) {
                 }
               }}
             >
-              <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('Write a message')} rows={3} maxLength={4000} required />
-              <select value={mention} onChange={(e) => setMention(e.target.value)} aria-label={t('Mention')}>
-                <option value="">{t('Mention nobody')}</option>
-                {overview.members.map((m) => (
-                  <option key={m.actorId} value={m.actorId}>
-                    @{m.displayName}
-                  </option>
-                ))}
-              </select>
+              <Textarea aria-label={t('Write a message')} value={body} onValueChange={(value) => setBody(value)} placeholder={t('Write a message')} rows={3} maxLength={4000} required />
+              <Select
+                aria-label={t('Mention')}
+                value={mention}
+                onValueChange={(value) => setMention(value)}
+                options={[
+                  { value: '', label: t('Mention nobody') },
+                  ...overview.members.map((m) => ({ value: m.actorId, label: `@${m.displayName}` })),
+                ]}
+              />
               <label className="check">
-                <input type="checkbox" checked={needsReply} disabled={mention === ''} onChange={(e) => setNeedsReply(e.target.checked)} />
+                <Checkbox aria-label={t('Ask the mentioned member to reply')} checked={needsReply} disabled={mention === ''} onCheckedChange={(checked) => setNeedsReply(checked)} />
                 {t('Ask the mentioned member to reply')}
               </label>
-              <button type="submit" disabled={body.trim() === '' || !actorId}>
+              <HardwareButton variant="primary" type="submit" disabled={body.trim() === '' || !actorId}>
                 {t('Post')}
-              </button>
+              </HardwareButton>
             </form>
           </article>
         )}
       </div>
-    </section>
+    </Panel>
   );
 }

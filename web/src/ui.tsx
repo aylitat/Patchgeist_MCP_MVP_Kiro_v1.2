@@ -1,4 +1,5 @@
-﻿import { useI18n } from './i18n';
+﻿import { Badge, type BadgeVariant } from './components/echo/badge';
+import { useI18n } from './i18n';
 
 const STATUS_KEY: Record<string, string> = {
   open: 'open',
@@ -15,10 +16,26 @@ const STATUS_KEY: Record<string, string> = {
 };
 
 /**
- * A coloured status badge. The colour is tied to the raw status, so the meaning does
- * not depend on the language. The text is translated.
+ * Badge variant per status. Meaning sits in the variant, not the language:
+ * active work is the lit accent, finished work is the LCD readout, closed or
+ * blocked work is an outline, and waiting work is neutral.
  */
+const STATUS_VARIANT: Record<string, BadgeVariant> = {
+  in_progress: 'accent',
+  review: 'accent',
+  pending: 'accent',
+  done: 'lcd',
+  executed: 'lcd',
+  claimed: 'lcd',
+  approved: 'lcd',
+  blocked: 'outline',
+  cancelled: 'outline',
+  rejected: 'outline',
+  open: 'neutral',
+};
+
+/** A status badge. The variant follows the raw status; the text is translated. */
 export function Chip({ value }: { value: string }) {
   const { t } = useI18n();
-  return <span className={`chip s-${value}`}>{t(STATUS_KEY[value] ?? value)}</span>;
+  return <Badge variant={STATUS_VARIANT[value] ?? 'neutral'}>{t(STATUS_KEY[value] ?? value)}</Badge>;
 }

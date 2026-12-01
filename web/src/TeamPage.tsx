@@ -1,7 +1,13 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { api } from './api';
 import { useI18n } from './i18n';
+import { Panel } from './components/echo/panel';
 import type { Overview, Permission } from './types';
+import { Field } from './components/echo/field';
+import { HardwareButton } from './components/echo/hardware-button';
+import { Checkbox } from './components/echo/checkbox';
+import { Select } from './components/echo/select';
+import { Textarea } from './components/echo/textarea';
 
 const PERMISSION_HELP: Record<Permission, string> = {
   propose: 'May file proposals for invitations, takeovers and task dispatch.',
@@ -26,7 +32,7 @@ export function TeamPage({ overview, onChanged, onError }: Props) {
   const [humanRole, setHumanRole] = useState(overview.roles[0]?.id ?? '');
 
   return (
-    <section>
+    <Panel className="page-card">
       <h2>{t('Roles')}</h2>
       <table>
         <thead>
@@ -63,22 +69,22 @@ export function TeamPage({ overview, onChanged, onError }: Props) {
         }}
       >
         <h3>{t('New role')}</h3>
-        <input value={roleName} onChange={(e) => setRoleName(e.target.value)} placeholder={t('Name, e.g. QA')} maxLength={40} required />
-        <textarea value={roleProfile} onChange={(e) => setRoleProfile(e.target.value)} placeholder={t('What this role owns')} maxLength={4000} rows={3} required />
+        <Field aria-label={t('Role name')} value={roleName} onValueChange={(value) => setRoleName(value)} placeholder={t('Name, e.g. QA')} maxLength={40} required />
+        <Textarea aria-label={t('What this role owns')} value={roleProfile} onValueChange={(value) => setRoleProfile(value)} placeholder={t('What this role owns')} maxLength={4000} rows={3} required />
         <fieldset>
           <legend>{t('Permissions')}</legend>
           {(Object.keys(PERMISSION_HELP) as Permission[]).map((p) => (
             <label key={p} className="check" title={t(PERMISSION_HELP[p])}>
-              <input
-                type="checkbox"
+              <Checkbox
+                aria-label={p}
                 checked={rolePermissions.includes(p)}
-                onChange={(e) => setRolePermissions((cur) => (e.target.checked ? [...cur, p] : cur.filter((x) => x !== p)))}
+                onCheckedChange={(checked) => setRolePermissions((cur) => (checked ? [...cur, p] : cur.filter((x) => x !== p)))}
               />
               {p} <span className="note">{t(PERMISSION_HELP[p])}</span>
             </label>
           ))}
         </fieldset>
-        <button type="submit">{t('Create role')}</button>
+        <HardwareButton variant="primary" type="submit">{t('Create role')}</HardwareButton>
       </form>
 
       <form
@@ -98,36 +104,31 @@ export function TeamPage({ overview, onChanged, onError }: Props) {
         <p className="note">
           {t('Takes effect immediately for every member of the role. The change is recorded in the event log with its before and after values.')}
         </p>
-        <select
-          value={editRoleId}
-          onChange={(e) => {
-            setEditRoleId(e.target.value);
-            setEditPermissions(overview.roles.find((r) => r.id === e.target.value)?.permissions ?? []);
-          }}
+        <Select
           aria-label={t('Role to change')}
-        >
-          {overview.roles.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </select>
+          value={editRoleId}
+          onValueChange={(value) => {
+            setEditRoleId(value);
+            setEditPermissions(overview.roles.find((r) => r.id === value)?.permissions ?? []);
+          }}
+          options={overview.roles.map((r) => ({ value: r.id, label: r.name }))}
+        />
         <fieldset>
           <legend>{t('Permissions')}</legend>
           {(Object.keys(PERMISSION_HELP) as Permission[]).map((p) => (
             <label key={p} className="check" title={t(PERMISSION_HELP[p])}>
-              <input
-                type="checkbox"
+              <Checkbox
+                aria-label={p}
                 checked={editPermissions.includes(p)}
-                onChange={(e) => setEditPermissions((cur) => (e.target.checked ? [...cur, p] : cur.filter((x) => x !== p)))}
+                onCheckedChange={(checked) => setEditPermissions((cur) => (checked ? [...cur, p] : cur.filter((x) => x !== p)))}
               />
               {p} <span className="note">{t(PERMISSION_HELP[p])}</span>
             </label>
           ))}
         </fieldset>
-        <button type="submit" disabled={!editingRole}>
+        <HardwareButton variant="primary" type="submit" disabled={!editingRole}>
           {t('Save permissions')}
-        </button>
+        </HardwareButton>
       </form>
 
       <h2>{t('Members')}</h2>
@@ -174,18 +175,17 @@ export function TeamPage({ overview, onChanged, onError }: Props) {
         <p className="note">
           {t('A person acts in this UI as a human member. Humans cannot own issues, and they hold no agent session.')}
         </p>
-        <input value={humanName} onChange={(e) => setHumanName(e.target.value)} placeholder={t('Display name')} maxLength={64} required />
-        <select value={humanRole} onChange={(e) => setHumanRole(e.target.value)} aria-label={t('Role for the person')}>
-          {overview.roles.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </select>
-        <button type="submit" disabled={!humanRole}>
+        <Field aria-label={t('Display name')} value={humanName} onValueChange={(value) => setHumanName(value)} placeholder={t('Display name')} maxLength={64} required />
+        <Select
+          aria-label={t('Role for the person')}
+          value={humanRole}
+          onValueChange={(value) => setHumanRole(value)}
+          options={overview.roles.map((r) => ({ value: r.id, label: r.name }))}
+        />
+        <HardwareButton variant="primary" type="submit" disabled={!humanRole}>
           {t('Add person')}
-        </button>
+        </HardwareButton>
       </form>
-    </section>
+    </Panel>
   );
 }

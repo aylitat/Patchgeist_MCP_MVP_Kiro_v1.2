@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import { useI18n } from './i18n';
+import { Panel } from './components/echo/panel';
 import type { EventItem, Handoff } from './types';
+import { HardwareButton } from './components/echo/hardware-button';
 
 interface Props {
   projectId: string;
@@ -30,7 +32,7 @@ export function ActivityPage({ projectId, onError }: Props) {
   }, [projectId, onError]);
 
   return (
-    <section>
+    <Panel className="page-card">
       <h2>{t('Handoffs')}</h2>
       {handoffs.length === 0 && <p className="note">{t('No takeovers yet.')}</p>}
       <table>
@@ -80,7 +82,8 @@ export function ActivityPage({ projectId, onError }: Props) {
         </tbody>
       </table>
       {nextCursor && (
-        <button
+        <HardwareButton
+          variant="neutral"
           onClick={() =>
             api<{ items: EventItem[]; nextCursor: string | null }>('GET', `/api/events?projectId=${projectId}&limit=50&cursor=${nextCursor}`)
               .then((page) => {
@@ -91,8 +94,8 @@ export function ActivityPage({ projectId, onError }: Props) {
           }
         >
           {t('Load more')}
-        </button>
+        </HardwareButton>
       )}
-    </section>
+    </Panel>
   );
 }

@@ -1,9 +1,13 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from './api';
 import { useI18n } from './i18n';
+import { Panel } from './components/echo/panel';
 import { LifecycleFlow } from './LifecycleFlow';
 import { Chip } from './ui';
 import type { Issue, Message, Overview } from './types';
+import { Field } from './components/echo/field';
+import { HardwareButton } from './components/echo/hardware-button';
+import { Select } from './components/echo/select';
 
 interface Props {
   overview: Overview;
@@ -73,19 +77,18 @@ export function IssuesPage({ overview, onChanged, onError }: Props) {
   }, [selectedId, actorId, onError, overview]);
 
   return (
-    <section className="split">
+    <Panel className="split page-card">
       <div>
         <h2>{t('Issues')}</h2>
         {humans.length === 0 && <p className="note">{t('Add a person on the Team page to act on issues.')}</p>}
         <label>
           {t('Acting as')}
-          <select value={actorId} onChange={(e) => setActorId(e.target.value)} aria-label={t('Acting as')}>
-            {humans.map((h) => (
-              <option key={h.actorId} value={h.actorId}>
-                {h.displayName}
-              </option>
-            ))}
-          </select>
+          <Select
+            aria-label={t('Acting as')}
+            value={actorId}
+            onValueChange={(value) => setActorId(value)}
+            options={humans.map((h) => ({ value: h.actorId, label: h.displayName }))}
+          />
         </label>
         <table>
           <thead>
@@ -98,8 +101,12 @@ export function IssuesPage({ overview, onChanged, onError }: Props) {
           </thead>
           <tbody>
             {overview.issues.map((i) => (
-              <tr key={i.id} className={i.id === selectedId ? 'selected' : ''} onClick={() => setSelectedId(i.id)}>
-                <td>{i.title}</td>
+              <tr key={i.id} className={i.id === selectedId ? 'selected' : ''}>
+                <td>
+                  <HardwareButton variant="ghost" size="sm" onClick={() => setSelectedId(i.id)}>
+                    {i.title}
+                  </HardwareButton>
+                </td>
                 <td>
                   <Chip value={i.status} />
                 </td>
@@ -142,13 +149,20 @@ export function IssuesPage({ overview, onChanged, onError }: Props) {
             <div className="actions">
               <label>
                 {t('Owner assignment version')}
-                <input type="number" min={1} value={assignmentVersion} onChange={(e) => setAssignmentVersion(Number(e.target.value))} />
+                <Field
+                  type="number"
+                  aria-label={t('Owner assignment version')}
+                  value={String(assignmentVersion)}
+                  onValueChange={(value) => setAssignmentVersion(Math.max(1, Number(value) || 1))}
+                />
               </label>
               {ACTIONS.map((action) => {
                 const reason = refusalReason(detail.issue, actorId, action);
                 return (
-                  <button
+                  <HardwareButton
                     key={action}
+                    size="sm"
+                    variant="neutral"
                     disabled={reason !== null}
                     title={reason === null ? t('Allowed for this member') : t(reason, { status: t(detail.issue.status === 'in_progress' ? 'in progress' : detail.issue.status) })}
                     onClick={async () => {
@@ -168,7 +182,7 @@ export function IssuesPage({ overview, onChanged, onError }: Props) {
                     }}
                   >
                     {t(action)}
-                  </button>
+                  </HardwareButton>
                 );
               })}
             </div>
@@ -189,6 +203,6 @@ export function IssuesPage({ overview, onChanged, onError }: Props) {
           </article>
         )}
       </div>
-    </section>
+    </Panel>
   );
 }

@@ -1,0 +1,95 @@
+{
+  "lockVersion": 1,
+  "core": "0.3.0",
+  "items": {
+    "badge": {
+      "version": "0.3.3",
+      "files": {
+        "badge/badge.css": "bc23342b2d1eaa892721efd3bd36fc2b5921be9b0d2f281e91f3a4fa0de9408a",
+        "badge/badge.tsx": "3a01c5df5c14af567a7cafdd750820a6779c3835fa93ddf5d764a240a97142d1",
+        "badge/index.ts": "b599792a5669da7849af01203796c896854df0061ab35a9d39b70898e0c8da0b"
+      }
+    },
+    "checkbox": {
+      "version": "0.3.0",
+      "files": {
+        "checkbox/checkbox.css": "e759885efdc6fe69da0418e8de0701b7c0d1b775f5d040df637edd53538eb53e",
+        "checkbox/checkbox.tsx": "0cb4c32775ba8826342c20a3f67cfb52ffb2e7f7ad939f6ad8dad8366c09d01f",
+        "checkbox/index.ts": "6a684f453946ab02c628d39d0d51a36d1934d27e52d57d6870e7cac7282efe11"
+      }
+    },
+    "field": {
+      "version": "0.3.3",
+      "files": {
+        "field/field.css": "19128b49925dbf76c672d0d1bd76c0a86abcf095552e6e608dbd019c10e4568e",
+        "field/field.tsx": "9a1ea42b7e96093e36c6ad3a1054b6d34aa3c607d9faed6340790f22359e05aa",
+        "field/index.ts": "e0078808499d64e9f48967ea8bb662723f3c20a07440ace5a04cc86e7c55809b"
+      }
+    },
+    "hardware-button": {
+      "version": "0.3.3",
+      "files": {
+        "hardware-button/hardware-button.css": "fc259d8dc349e243df74c3764cf7e1e98a5ccb1680448329fcf0018bf319ac8a",
+        "hardware-button/hardware-button.tsx": "9f7e77aafdcdc8518149954640e0166201d3223acbd1bd19d44747e483b2b352",
+        "hardware-button/treatment.ts": "3005c570e7ef82517c3f7c7b362cfb93e219bc1e120638eaff3764eeaf941360",
+        "hardware-button/index.ts": "e4a7fc3afcad001f1bb7a58cbcb5cc5425558faa62ccad07bdab510e1d20121f"
+      }
+    },
+    "item": {
+      "version": "0.3.0",
+      "files": {
+        "item/item.tsx": "80d4428ac142d602b9e857e4d35f8e10ef334b6ed349369643cf9ab368c0cd47",
+        "item/item.css": "e337596a5fde682de589b0c41cb28726836a80b29bd03f1b4131cec7b4c97bb7",
+        "item/index.ts": "70ea55e3856b2c7b884ccf2124fb532ce5644b9979b52d9abc22dd5723f924b3"
+      }
+    },
+    "panel": {
+      "version": "0.3.3",
+      "files": {
+        "panel/panel.css": "823375de33adf2529e654c719bef32a9b894a976ee3e4e76ed25e21043602942",
+        "panel/panel.tsx": "368c5dc7c20fac26920d6e2801d6df1bd2ffa96aaad4d8b7770ccf31568f323a",
+        "panel/index.ts": "9af333bf54c87724a2c6b191683820fed9f6df789a2dbaba160d4de30386ecbe",
+        "panel/ripple-surface.ts": "400c442a6ec40dcbb5291d96ca4c25646af3cf69e70b2fb5f6fb5796105e5928"
+      }
+    },
+    "segmented": {
+      "version": "0.3.3",
+      "files": {
+        "segmented/segmented.css": "50db5a43b0aca88eed0d03dbf895b618c6e7abc2a07256d2e8b8b9233b1fe66c",
+        "segmented/segmented.tsx": "0cf4dbf61a7331fee7c79a65ea35b8526c37f18aaabf95e7ca1d9bfe60665c5e",
+        "segmented/index.ts": "7aa5c4984d65ee82359f7e00847b9fdcf90d08415c3ab1919eb483086fc7d4f5"
+      }
+    },
+    "select": {
+      "version": "0.3.3",
+      "files": {
+        "select/select.css": "15e401c9deb2e725bc8bb5c64e492265e0c48e8cafbc20753ab4c6711116f714",
+        "select/select.tsx": "48c2f4401cbed94605d436522bcf861bb0fa0d7cd0044ea97277c84edaaa6a44",
+        "select/index.ts": "a90e4d998a17a3618eb3ba39faf0a3df9544045ef501fe66b7c8944bd3a9a080"
+      }
+    },
+    "size": {
+      "version": "0.3.0",
+      "files": {
+        "size/size.tsx": "b91ba99b3d5346a6440fb08994ce548af5eb1049474dd046f7a98eac77bc61f2",
+        "size/index.ts": "577c971095c6f5521938df83775849144f09882a724394878be5a8aeff759ac3"
+      }
+    },
+    "tabs": {
+      "version": "0.3.3",
+      "files": {
+        "tabs/tabs.css": "cf30a5780cbd052825d90b2175ac9683423868385067bc8e86cc82b83fbc3c6d",
+        "tabs/tabs.tsx": "c63e59534cd9ae77a2b51c436a6b17f0c94c1b51a9be836208aa4df01cb0eeaf",
+        "tabs/index.ts": "4c6acfd3f7dadbf30236d8063fb4b40a05e3962e8c3627f31e70c1907685655d"
+      }
+    },
+    "textarea": {
+      "version": "0.3.3",
+      "files": {
+        "textarea/textarea.css": "c9333fc1c816d52a148d90b827d3b64ec1dce47f441f57fe7be05746691fc7c2",
+        "textarea/textarea.tsx": "e912730ab55aef06657c6d65473daf36c3a4897563d824e86ffccb2ddf18c13f",
+        "textarea/index.ts": "7bd81d3c0cca9218ca8314fcb092cce39460a9bea47e99e0b57289cd3263f1a9"
+      }
+    }
+  }
+}

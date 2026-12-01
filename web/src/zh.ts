@@ -124,6 +124,8 @@ export const ZH: Record<string, string> = {
   'A person acts in this UI as a human member. Humans cannot own issues, and they hold no agent session.': '真人通过本界面以人类成员身份操作。人类不能担任任务负责人，也不持有智能体会话。',
   'Display name': '显示名称',
   'Role for the person': '成员的角色',
+  'Role name': '角色名称',
+  'Sections': '页面导航',
   'Add person': '添加成员',
 
   // invitations

@@ -10,6 +10,11 @@ import { TeamPage } from './TeamPage';
 import { TopicsPage } from './TopicsPage';
 import { useI18n } from './i18n';
 import type { Overview, Project } from './types';
+import { Field } from './components/echo/field';
+import { HardwareButton } from './components/echo/hardware-button';
+import { Select } from './components/echo/select';
+import { Segmented } from './components/echo/segmented';
+import { Tabs } from './components/echo/tabs';
 
 type Tab = 'home' | 'team' | 'invite' | 'issues' | 'topics' | 'approvals' | 'inbox' | 'activity';
 
@@ -23,6 +28,8 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'inbox', label: 'Inbox' },
   { id: 'activity', label: 'Activity' },
 ];
+
+const LANGS = ['en', 'zh'] as const;
 
 export function App() {
   const { t, lang, setLang } = useI18n();
@@ -80,13 +87,12 @@ export function App() {
     <div className="app">
       <header className="top">
         <strong>{t('Patchgeist admin')}</strong>
-        <select value={projectId ?? ''} onChange={(e) => setProjectId(e.target.value)} aria-label={t('Project')}>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          aria-label={t('Project')}
+          value={projectId ?? ''}
+          onValueChange={(value) => setProjectId(value)}
+          options={projects.map((p) => ({ value: p.id, label: p.name }))}
+        />
         <form
           className="inline"
           onSubmit={async (e) => {
@@ -101,37 +107,46 @@ export function App() {
             }
           }}
         >
-          <input value={newProjectName} onChange={(e) => setNewProjectName(e.target.value)} placeholder={t('New project name')} maxLength={80} />
-          <button type="submit" disabled={newProjectName.trim() === ''}>
+          <Field
+            aria-label={t('New project name')}
+            value={newProjectName}
+            onValueChange={(value) => setNewProjectName(value)}
+            placeholder={t('New project name')}
+            maxLength={80}
+          />
+          <HardwareButton variant="neutral" type="submit" disabled={newProjectName.trim() === ''}>
             {t('Create project')}
-          </button>
+          </HardwareButton>
         </form>
         <div className="top-right">
-          <div className="lang" role="group" aria-label={t('Language')}>
-            <button className={lang === 'en' ? 'active' : ''} aria-pressed={lang === 'en'} onClick={() => setLang('en')}>
-              EN
-            </button>
-            <button className={lang === 'zh' ? 'active' : ''} aria-pressed={lang === 'zh'} onClick={() => setLang('zh')}>
-              中文
-            </button>
-          </div>
-          <button
-            className="link"
+          <Segmented
+            aria-label={t('Language')}
+            options={['EN', '中文']}
+            value={LANGS.indexOf(lang)}
+            onValueChange={(index) => setLang(LANGS[index])}
+          />
+          <HardwareButton
+            variant="ghost"
             onClick={() => {
               clearToken();
               setAuthed(false);
             }}
           >
             {t('Sign out')}
-          </button>
-        </div>      </header>
+          </HardwareButton>
+        </div>
+      </header>
 
       <nav className="tabs">
-        {TABS.map((item) => (
-          <button key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>
-            {t(item.label)}
-          </button>
-        ))}
+        <Tabs value={tab} onValueChange={(value: string) => setTab(value as Tab)}>
+          <Tabs.List aria-label={t('Sections')}>
+            {TABS.map((item) => (
+              <Tabs.Tab key={item.id} value={item.id}>
+                {t(item.label)}
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+        </Tabs>
       </nav>
 
       {error && (
@@ -166,14 +181,12 @@ function Login({ onDone }: { onDone: () => void }) {
     <div className="login">
       <div className="login-top">
         <h1>Patchgeist admin</h1>
-        <div className="lang" role="group" aria-label={t('Language')}>
-          <button className={lang === 'en' ? 'active' : ''} aria-pressed={lang === 'en'} onClick={() => setLang('en')}>
-            EN
-          </button>
-          <button className={lang === 'zh' ? 'active' : ''} aria-pressed={lang === 'zh'} onClick={() => setLang('zh')}>
-            中文
-          </button>
-        </div>
+        <Segmented
+          aria-label={t('Language')}
+          options={['EN', '中文']}
+          value={LANGS.indexOf(lang)}
+          onValueChange={(index) => setLang(LANGS[index])}
+        />
       </div>
       <p>{t('Enter the admin token configured on the server. It is kept only for this browser tab.')}</p>
       <form
@@ -189,10 +202,16 @@ function Login({ onDone }: { onDone: () => void }) {
           }
         }}
       >
-        <input type="password" value={token} onChange={(e) => setTokenInput(e.target.value)} autoComplete="off" aria-label={t('Admin token')} />
-        <button type="submit" disabled={token.length < 16}>
+        <Field
+          type="password"
+          value={token}
+          onValueChange={(value) => setTokenInput(value)}
+          autoComplete="off"
+          aria-label={t('Admin token')}
+        />
+        <HardwareButton variant="primary" size="lg" fullWidth type="submit" disabled={token.length < 16}>
           {t('Sign in')}
-        </button>
+        </HardwareButton>
       </form>
       {message && <p className="error">{message}</p>}
     </div>

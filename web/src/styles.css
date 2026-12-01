@@ -1,713 +1,373 @@
-﻿/* Patchgeist admin, Halloween design system.
- * Tokens, roles and rules are documented in docs/DESIGN_SYSTEM.md.
- * Class names match the functional version; do not rename them without updating the TSX.
+/* Patchgeist admin. Every colour, size, radius, shadow and timing comes from the Echo theme
+ * (components/echo/echo-theme.css), which is derived from one seed. Hand-written values are
+ * limited to the layout of these pages and to the three semantic state colours, listed in
+ * section 1. Halloween decoration is a set of small SVG assets (section 9), not a palette.
  */
 
-/* ---------- 1. Tokens ---------- */
+/* ---------- 1. Roles and exceptions ---------- */
 
 :root {
-  /* Neutrals: midnight black to violet-tinted surfaces */
-  --ink-0: #07060d;   /* page */
-  --ink-1: #120c26;   /* base surface */
-  --ink-2: #1b1436;   /* raised surface, menus */
-  --ink-3: #0b0817;   /* text on bright fills */
+  /* Semantic state colours: the only literal colours here. Green and red keep status
+   * readable whatever the seed is; everything else is a theme role. */
+  --state-ok: #86efac;
+  --state-bad: #f87171;
+  --state-bad-ink: #fecaca;
 
-  /* Brand hues */
-  --violet-700: #5b21b6;
-  --violet-500: #8b5cf6;
-  --violet-300: #c4b5fd;
-  --blue-700: #2563eb;
-  --blue-500: #60a5fa;
-  --blue-300: #bfdbfe;
-  --amber-500: #facc15;   /* moon yellow: focus, emphasis, progress */
-  --amber-200: #fef08a;
-
-  /* Semantic (kept off-brand on purpose so states stay readable) */
-  --ok: #86efac;
-  --danger: #f87171;
-  --danger-text: #fecaca;
-
-  /* Text */
-  --text: #f3f1ff;
-  --text-2: #a3a6c7;   /* secondary */
-  --text-3: #5b5f82;   /* placeholder, disabled */
-
-  /* Surfaces and lines */
-  --panel: rgba(255, 255, 255, 0.04);
-  --line: rgba(96, 165, 250, 0.16);
-  --line-soft: rgba(96, 165, 250, 0.08);
-  --line-accent: rgba(250, 204, 21, 0.3);
-
-  /* Hardware device, from the Echo generator seed: accent #8B6FE8, chassis #232130, paper #C49617.
-   * Caps are molded plastic on the chassis; wells are recessed into it. Used by button, tabs, inputs. */
-  --seed-accent: #8b6fe8;
-  --chassis: #232130;
-  --chassis-hi: #302d44;     /* top of a cap, catches light */
-  --chassis-lo: #1a1823;     /* bottom of a cap */
-  --cap-edge: #0c0b13;       /* hard edge under a neutral cap */
-  --cap-edge-primary: #2d1f63;
-  --paper: #c49617;          /* printed label on neutral caps */
-  --well: #0d0c14;           /* recessed well */
-
-  /* Gradients: only two, see DESIGN_SYSTEM.md */
-  --grad-signature: linear-gradient(90deg, var(--blue-700), var(--violet-500), var(--amber-500));
-  --grad-brand-text: linear-gradient(90deg, var(--violet-300), var(--amber-500));
-  --grad-stat-text: linear-gradient(90deg, #f3f1ff, var(--blue-300));
-
-  /* Radius */
-  --r-sm: 10px;   /* controls */
-  --r-md: 14px;   /* cards */
-  --r-lg: 20px;   /* login, hero */
-  --radius: var(--r-md);
-
-  /* Elevation */
-  --shadow-1: 0 8px 30px rgba(0, 0, 0, 0.4);
-  --shadow-2: 0 10px 40px rgba(0, 0, 0, 0.5);
-  --glow-accent: 0 0 18px rgba(250, 204, 21, 0.18);
-
-  /* Motion */
-  --dur-fast: 0.12s;
-  --dur-base: 0.2s;
-  --ease: ease;
+  /* Decorative assets, shared by several sections. */
+  --asset-corner: url('./assets/halloween/web-corner.svg');
+  --asset-moon: url('./assets/halloween/moon.svg');
+  --asset-bat: url('./assets/halloween/bat.svg');
+  --asset-pumpkin: url('./assets/halloween/pumpkin.svg');
+  --asset-ghost: url('./assets/halloween/ghost.svg');
 
   color-scheme: dark;
-  font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
-  color: var(--text);
-  background: var(--ink-0);
 }
 
 * { box-sizing: border-box; }
+
+/* ---------- 2. Page ---------- */
 
 body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(circle at 92% 8%, rgba(250, 204, 21, 0.14), transparent 14%),
-    radial-gradient(900px 600px at 8% -10%, rgba(139, 92, 246, 0.26), transparent 60%),
-    radial-gradient(800px 600px at 110% 40%, rgba(37, 99, 235, 0.2), transparent 60%),
-    repeating-radial-gradient(circle at 0% 0%, transparent 0 58px, rgba(196, 181, 253, 0.03) 58px 59px),
-    linear-gradient(180deg, var(--ink-1), var(--ink-0) 70%);
+    radial-gradient(900px 600px at 8% -10%, color-mix(in oklab, var(--echo-accent) 22%, transparent), transparent 60%),
+    radial-gradient(800px 600px at 110% 40%, color-mix(in oklab, var(--echo-accent-2) 12%, transparent), transparent 60%),
+    var(--echo-well);
   background-attachment: fixed;
+  color: var(--echo-text);
+  font-family: var(--echo-font-sans);
 }
 
-/* ---------- 2. Type scale ---------- */
-/* Display 2rem (page hero) | H2 1.25rem | H3 1rem | Body 0.95rem | Label 0.85rem | Eyebrow 0.72rem caps */
+.app { max-width: 1240px; margin: 0 auto; padding: var(--echo-space-8) var(--echo-space-10) var(--echo-space-10); }
 
-h2 { margin: 0 0 12px; font-size: 1.25rem; font-weight: 650; letter-spacing: 0.01em; }
-h3 { margin: 18px 0 8px; font-size: 1rem; font-weight: 600; color: #d8d4f5; }
-label { color: #d8d4f5; }
-.note { color: var(--text-2); font-size: 0.9rem; line-height: 1.5; }
-.eyebrow { margin: 0; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber-500); }
-.mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.82rem; color: #b6b9dd; word-break: break-all; }
+/* ---------- 3. Type ---------- */
 
-.top > strong,
-.login h1,
-.home .hero h1 {
-  background: var(--grad-brand-text);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+h2 { margin: 0 0 var(--echo-space-6); font-size: var(--echo-text-xl); font-weight: 650; letter-spacing: 0.01em; color: var(--echo-text); }
+h3 { margin: var(--echo-space-8) 0 var(--echo-space-4); font-size: var(--echo-text-lg); font-weight: 600; color: var(--echo-accent-1); }
+label { color: var(--echo-accent-1); }
+.note { color: var(--echo-text-dim); font-size: var(--echo-text-sm); line-height: 1.5; }
+.eyebrow { margin: 0; font-size: var(--echo-text-xs); letter-spacing: var(--echo-tracking-wide); text-transform: uppercase; color: var(--echo-accent-ink); }
+.mono { font-family: var(--echo-font-mono); font-size: var(--echo-text-sm); color: var(--echo-accent-2); word-break: break-all; }
+.warn { color: var(--echo-text); }
+
+/* ---------- 4. Header ---------- */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: var(--echo-z-sticky);
+  display: flex;
+  gap: var(--echo-space-6);
+  align-items: center;
+  flex-wrap: wrap;
+  padding: var(--echo-space-6) var(--echo-space-8);
+  margin: 0 0 var(--echo-space-7);
+  border-radius: var(--echo-radius-lg);
+  background: var(--echo-surface);
+  border: var(--echo-border-hairline) solid var(--echo-line);
+  box-shadow: var(--echo-shadow-panel);
 }
 
-.top > strong { display: inline-flex; align-items: center; gap: 8px; font-size: 1.05rem; letter-spacing: 0.02em; animation: flicker 7s linear infinite; }
+.top > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--echo-space-4);
+  font-size: var(--echo-text-lg);
+  letter-spacing: 0.02em;
+  color: var(--echo-text);
+}
 .top > strong::before {
   content: "";
   flex: none;
   width: 24px;
   height: 22px;
-  background: url('./assets/halloween/pumpkin.svg') no-repeat center / contain;
-}
-.login h1 { margin: 0; font-size: 1.9rem; }
-.home .hero h1 { margin: 2px 0 6px; font-size: 2rem; letter-spacing: 0.01em; }
-
-/* ---------- 3. Surfaces ---------- */
-
-.app { max-width: 1240px; margin: 0 auto; padding: 18px 20px 40px; }
-
-.top {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
-  padding: 12px 16px;
-  margin: 0 -4px 14px;
-  border-radius: var(--r-md);
-  background: rgba(10, 8, 22, 0.8);
-  border: 1px solid var(--line);
-  backdrop-filter: blur(12px);
-  box-shadow: var(--shadow-2), inset 0 -1px 0 rgba(250, 204, 21, 0.12);
+  background: var(--asset-pumpkin) no-repeat center / contain;
 }
 
-/* Card: the standard container for every section and panel. */
-main section,
-section.split > div {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  box-shadow: var(--shadow-1);
-  animation: rise 0.35s var(--ease) both;
-}
+.top-right { margin-left: auto; display: flex; align-items: center; gap: var(--echo-space-6); }
 
-main section {
-  padding: 18px 20px;
-  margin-bottom: 16px;
-  /* Web corner, top right. Background only, so it never affects layout. */
-  background-image: url('./assets/halloween/web-corner.svg');
+.tabs { display: flex; gap: var(--echo-space-4); flex-wrap: wrap; margin: var(--echo-space-2) 0 var(--echo-space-8); }
+
+/* ---------- 5. Cards (Echo Panel) ---------- */
+/* Panel draws the material. These rules add only layout and the web ornament. */
+
+main .page-card {
+  padding: var(--echo-space-8) var(--echo-space-9);
+  margin-bottom: var(--echo-space-8);
+  background-image: var(--asset-corner);
   background-repeat: no-repeat;
   background-position: top right;
   background-size: 72px 72px;
+  animation: rise 0.35s ease both;
 }
 
-main section h2 {
-  padding-bottom: 8px;
-  border-bottom: 1px dashed var(--line-accent);
+main .page-card h2 {
+  padding-bottom: var(--echo-space-4);
+  border-bottom: var(--echo-border-hairline) dashed color-mix(in oklab, var(--echo-accent) 50%, transparent);
 }
 
-section.split > div { padding: 16px 18px; }
+.split > .page-card { padding: var(--echo-space-8); animation: rise 0.35s ease both; }
 
-.notice,
-.login,
-.hero-ring,
-.stat,
-.empty {
-  border-radius: var(--r-md);
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* ---------- 6. Tables, lists and layout helpers ---------- */
+
+table { width: 100%; border-collapse: separate; border-spacing: 0; margin: var(--echo-space-4) 0 var(--echo-space-8); font-size: var(--echo-text-md); }
+th {
+  text-align: left;
+  font-size: var(--echo-text-xs);
+  letter-spacing: var(--echo-tracking-wider);
+  text-transform: uppercase;
+  color: var(--echo-accent-ink);
+  padding: var(--echo-space-4) var(--echo-space-5);
+  border-bottom: var(--echo-border-hairline) solid var(--echo-line);
+  font-weight: 600;
+}
+td {
+  padding: var(--echo-space-5);
+  border-bottom: var(--echo-border-hairline) solid color-mix(in oklab, var(--echo-line) 60%, transparent);
+  vertical-align: top;
+}
+tbody tr:hover td { background: color-mix(in oklab, var(--echo-accent) 8%, transparent); }
+tbody tr.selected td { background: color-mix(in oklab, var(--echo-accent) 22%, transparent); }
+
+.list { list-style: none; padding: 0; margin: 0; }
+.list li { border-bottom: var(--echo-border-hairline) solid color-mix(in oklab, var(--echo-line) 60%, transparent); }
+.list li.is-selected { background: color-mix(in oklab, var(--echo-accent) 22%, transparent); border-radius: var(--echo-radius-md); }
+
+.thread { padding-left: 0; list-style: none; }
+.thread li {
+  margin-bottom: var(--echo-space-5);
+  padding: var(--echo-space-5) var(--echo-space-7);
+  border-radius: var(--echo-radius-md);
+  background: color-mix(in oklab, var(--echo-accent) 6%, transparent);
+  border: var(--echo-border-hairline) solid var(--echo-line);
 }
 
-.notice {
-  position: relative;
-  padding: 18px 20px;
-  margin: 12px 0 16px;
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(37, 99, 235, 0.12) 60%, rgba(250, 204, 21, 0.08));
-  border: 1px solid var(--line-accent);
-  box-shadow: 0 0 40px rgba(139, 92, 246, 0.22);
-}
+.stack { display: flex; flex-direction: column; gap: var(--echo-space-5); max-width: 580px; margin: var(--echo-space-8) 0; }
+.stack-tight { display: flex; flex-direction: column; gap: var(--echo-space-3); min-width: 200px; }
+.inline { display: flex; gap: var(--echo-space-4); }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--echo-space-8); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--echo-space-4); align-items: flex-end; margin: var(--echo-space-7) 0; }
+.actions label { display: flex; flex-direction: column; font-size: var(--echo-text-sm); gap: var(--echo-space-2); }
+.check { display: flex; gap: var(--echo-space-4); align-items: center; }
+input[type="checkbox"] { accent-color: var(--echo-accent); }
 
-.code {
-  font-size: 1.05rem;
-  background: rgba(0, 0, 0, 0.45);
-  padding: 12px 14px;
-  border: 1px dashed rgba(250, 204, 21, 0.55);
-  border-radius: var(--r-sm);
-  word-break: break-all;
-  color: var(--amber-200);
+textarea {
+  font: inherit;
+  padding: var(--echo-space-4) var(--echo-space-5);
+  border-radius: var(--echo-radius-sm);
+  border: var(--echo-border-hairline) solid var(--echo-line);
+  background: var(--echo-well);
+  box-shadow: var(--echo-shadow-well, inset 0 2px 4px transparent);
+  color: var(--echo-text);
+  resize: vertical;
 }
+textarea::placeholder { color: var(--echo-text-dim); }
+textarea:focus { outline: none; box-shadow: var(--echo-shadow-ring); }
 
-.error {
-  color: var(--danger-text);
-  background: linear-gradient(90deg, rgba(248, 113, 113, 0.18), rgba(248, 113, 113, 0.06));
-  border: 1px solid rgba(248, 113, 113, 0.4);
-  padding: 10px 14px;
-  border-radius: var(--r-sm);
-  margin: 10px 0;
+fieldset {
+  border: var(--echo-border-hairline) solid var(--echo-line);
+  border-radius: var(--echo-radius-md);
+  padding: var(--echo-space-5) var(--echo-space-7);
+  background: color-mix(in oklab, var(--echo-well) 60%, transparent);
 }
-
-.warn { color: var(--amber-200); }
+legend { color: var(--echo-text-dim); padding: 0 var(--echo-space-3); font-size: var(--echo-text-sm); }
 
 .empty {
   text-align: center;
-  padding: 28px 16px;
-  margin: 10px 0;
-  border: 1px dashed rgba(250, 204, 21, 0.22);
-  color: var(--text-2);
+  padding: var(--echo-space-10) var(--echo-space-8);
+  margin: var(--echo-space-5) 0;
+  border: var(--echo-border-hairline) dashed var(--echo-line);
+  border-radius: var(--echo-radius-md);
+  color: var(--echo-text-dim);
 }
-.empty strong { display: block; color: #d8d4f5; font-size: 1rem; margin-bottom: 4px; }
+.empty strong { display: block; color: var(--echo-accent-1); font-size: var(--echo-text-lg); margin-bottom: var(--echo-space-2); }
 .empty::before {
   content: "";
   display: block;
   width: 56px;
   height: 62px;
-  margin: 0 auto 10px;
-  background: url('./assets/halloween/ghost.svg') no-repeat center / contain;
+  margin: 0 auto var(--echo-space-5);
+  background: var(--asset-ghost) no-repeat center / contain;
   opacity: 0.85;
 }
 
-fieldset {
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  padding: 10px 14px;
-  background: rgba(0, 0, 0, 0.2);
-}
-legend { color: var(--text-2); padding: 0 6px; font-size: 0.9rem; }
-
-/* ---------- 4. Controls ----------
- * Button roles:
- *   primary   = button[type="submit"]          signature gradient, filled
- *   secondary = any other button               violet-tinted outline (default)
- *   ghost     = button.link                    text only, amber on hover
- *   tab       = .tabs button                   pill, signature gradient when active
- *   segment   = .lang button                   segmented control
- */
-
-/* Default button = neutral cap: molded plastic with a hard lower edge.
- * Press = the cap travels down onto its edge; the edge shadow shrinks. */
-button {
-  font: inherit;
-  padding: 7px 14px;
-  border-radius: var(--r-sm);
-  border: 1px solid rgba(139, 92, 246, 0.28);
-  background: linear-gradient(180deg, var(--chassis-hi) 0%, var(--chassis) 55%, var(--chassis-lo) 100%);
-  color: var(--paper);
-  cursor: pointer;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 4px 0 var(--cap-edge),
-    0 10px 18px rgba(0, 0, 0, 0.4);
-  transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), border-color var(--dur-base), filter var(--dur-base);
+.error {
+  color: var(--state-bad-ink);
+  background: color-mix(in oklab, var(--state-bad) 14%, transparent);
+  border: var(--echo-border-hairline) solid color-mix(in oklab, var(--state-bad) 45%, transparent);
+  padding: var(--echo-space-5) var(--echo-space-7);
+  border-radius: var(--echo-radius-sm);
+  margin: var(--echo-space-5) 0;
 }
 
-button:hover:not(:disabled) {
-  border-color: var(--amber-500);
-  filter: brightness(1.08);
+.notice {
+  position: relative;
+  padding: var(--echo-space-8) var(--echo-space-9);
+  margin: var(--echo-space-6) 0 var(--echo-space-8);
+  border-radius: var(--echo-radius-lg);
+  background: color-mix(in oklab, var(--echo-accent) 16%, transparent);
+  border: var(--echo-border-hairline) solid var(--echo-line);
+  box-shadow: var(--echo-shadow-panel);
 }
 
-/* Press travel: the cap sinks 3px and the edge shadow closes up. */
-button:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 1px 0 var(--cap-edge),
-    0 2px 6px rgba(0, 0, 0, 0.35);
+.code {
+  font-size: var(--echo-text-lg);
+  background: var(--echo-well);
+  padding: var(--echo-space-6) var(--echo-space-7);
+  border: var(--echo-border-hairline) dashed var(--echo-accent-2);
+  border-radius: var(--echo-radius-sm);
+  word-break: break-all;
+  color: var(--echo-text);
 }
-button:disabled { opacity: 0.38; cursor: not-allowed; }
-
-/* Primary = the lit cap for the one main action: signature gradient on a deeper violet edge. */
-button[type="submit"] {
-  border-color: transparent;
-  background: var(--grad-signature);
-  background-size: 200% 200%;
-  color: var(--ink-3);
-  font-weight: 650;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 4px 0 var(--cap-edge-primary),
-    0 12px 22px rgba(139, 92, 246, 0.35);
-}
-button[type="submit"]:hover:not(:disabled) {
-  border-color: transparent;
-  filter: brightness(1.05);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    0 4px 0 var(--cap-edge-primary),
-    0 0 0 3px rgba(250, 204, 21, 0.18),
-    0 12px 24px rgba(139, 92, 246, 0.45);
-}
-button[type="submit"]:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 1px 0 var(--cap-edge-primary),
-    0 3px 8px rgba(139, 92, 246, 0.3);
-}
-
-button.link {
-  border: none;
-  background: none;
-  color: var(--blue-500);
-  box-shadow: none;
-  padding: 6px 4px;
-}
-button.link:hover:not(:disabled) { color: var(--amber-500); transform: none; box-shadow: none; }
-
-.top-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
-
-.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 16px; }
-/* Tabs = a row of small caps; the active one is lit, the rest are plastic. */
-.tabs button {
-  border-radius: 999px;
-  padding: 6px 16px;
-  border-color: rgba(139, 92, 246, 0.18);
-  color: var(--text-2);
-}
-.tabs button.active {
-  color: var(--ink-3);
-  font-weight: 650;
-  border-color: transparent;
-  background: var(--grad-signature);
-  background-size: 200% 200%;
-  animation: drift 6s ease infinite;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 3px 0 var(--cap-edge-primary),
-    0 8px 20px rgba(139, 92, 246, 0.4),
-    var(--glow-accent);
-}
-
-input, select, textarea {
-  font: inherit;
-  padding: 8px 10px;
-  border-radius: var(--r-sm);
-  border: 1px solid rgba(96, 165, 250, 0.22);
-  background: var(--well);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
-  color: var(--text);
-  transition: border-color var(--dur-base), box-shadow var(--dur-base);
-}
-input::placeholder, textarea::placeholder { color: var(--text-3); }
-input:focus, select:focus, textarea:focus {
-  outline: none;
-  border-color: var(--amber-500);
-  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.16);
-}
-select option { background: var(--ink-2); color: var(--text); }
-input[type="checkbox"] { accent-color: var(--amber-500); width: 16px; height: 16px; }
-
-.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
-.lang button { border: none; border-radius: 0; background: transparent; padding: 5px 12px; color: var(--text-2); box-shadow: none; }
-.lang button.active { color: var(--ink-3); font-weight: 650; background: var(--grad-signature); background-size: 200% 200%; }
-.lang button:hover:not(:disabled) { transform: none; box-shadow: none; color: var(--amber-200); }
-
-:focus-visible {
-  outline: 2px solid var(--amber-500);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-
-.link-row {
-  border: none;
-  background: none;
-  box-shadow: none;
-  padding: 8px 6px;
-  text-align: left;
-  width: 100%;
-  color: #d8d4f5;
-  border-radius: 8px;
-}
-.link-row:hover:not(:disabled) { background: rgba(250, 204, 21, 0.08); transform: none; box-shadow: none; }
-.link-row.active { color: var(--amber-200); background: rgba(139, 92, 246, 0.22); font-weight: 600; }
-
-.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 14px 0; }
-.actions label { display: flex; flex-direction: column; font-size: 0.85rem; gap: 4px; }
-.actions input { width: 96px; }
-.check { display: flex; gap: 8px; align-items: center; }
-.inline { display: flex; gap: 8px; }
-.stack { display: flex; flex-direction: column; gap: 10px; max-width: 580px; margin: 16px 0; }
-.stack-tight { display: flex; flex-direction: column; gap: 6px; min-width: 200px; }
-.split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-
-/* ---------- 5. Tables and lists ---------- */
-
-table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 8px 0 18px; font-size: 0.95rem; }
-
-th {
-  text-align: left;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--blue-500);
-  padding: 9px 10px;
-  border-bottom: 1px solid var(--line-accent);
-  font-weight: 600;
-}
-td {
-  padding: 10px;
-  border-bottom: 1px solid var(--line-soft);
-  vertical-align: top;
-  transition: background var(--dur-fast);
-}
-tbody tr:hover td { background: rgba(250, 204, 21, 0.04); }
-tbody tr.selected td { background: rgba(139, 92, 246, 0.2); }
-tbody tr { cursor: default; }
-
-.list { list-style: none; padding: 0; margin: 0; }
-.list li { border-bottom: 1px solid var(--line-soft); }
-.thread { padding-left: 0; list-style: none; }
-.thread li {
-  margin-bottom: 10px;
-  padding: 10px 14px;
-  border-radius: var(--r-sm);
-  background: rgba(96, 165, 250, 0.05);
-  border: 1px solid var(--line);
-}
-
-/* ---------- 6. Status chips ----------
- * Blue = open or approved, violet = in progress, amber = waiting on a person,
- * green = finished, red = blocked, slate = cancelled or rejected.
- */
-
-.chip {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  border: 1px solid transparent;
-  white-space: nowrap;
-}
-
-.s-open, .s-approved { color: var(--blue-300); background: rgba(96, 165, 250, 0.16); border-color: rgba(96, 165, 250, 0.45); }
-.s-in_progress { color: #ddd6fe; background: rgba(139, 92, 246, 0.2); border-color: rgba(139, 92, 246, 0.5); }
-.s-review, .s-pending { color: var(--amber-200); background: rgba(250, 204, 21, 0.14); border-color: rgba(250, 204, 21, 0.45); }
-.s-done, .s-executed, .s-claimed { color: #bbf7d0; background: rgba(134, 239, 172, 0.12); border-color: rgba(134, 239, 172, 0.4); }
-.s-blocked { color: var(--danger-text); background: rgba(248, 113, 113, 0.14); border-color: rgba(248, 113, 113, 0.4); }
-.s-cancelled, .s-rejected { color: #cbd5e1; background: rgba(148, 163, 184, 0.1); border-color: rgba(148, 163, 184, 0.3); text-decoration: line-through; }
 
 /* ---------- 7. Login ---------- */
 
 .login {
-  max-width: 440px;
+  position: relative;
+  max-width: 480px;
   margin: 12vh auto;
-  padding: 34px 32px;
+  padding: var(--echo-space-10) var(--echo-space-10);
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  border: 1px solid var(--line-accent);
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.26), rgba(7, 6, 13, 0.92) 42%, rgba(37, 99, 235, 0.2));
-  background-size: 200% 200%;
-  animation: drift 10s ease infinite;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 60px rgba(139, 92, 246, 0.3), var(--glow-accent);
+  gap: var(--echo-space-6);
+  border-radius: var(--echo-radius-lg);
+  background: var(--echo-surface);
+  border: var(--echo-border-hairline) solid var(--echo-line);
+  box-shadow: var(--echo-shadow-modal, var(--echo-shadow-panel));
 }
-.login-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-
-/* Login decoration: moon top right, bat top left. Pseudo-elements only, so the form layout is unchanged. */
-.login { position: relative; }
 .login::before,
-.login::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  background: no-repeat center / contain;
-}
-.login::before {
-  width: 76px;
-  height: 76px;
-  top: -30px;
-  right: -22px;
-  background-image: url('./assets/halloween/moon.svg');
-  filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.35));
-}
-.login::after {
-  width: 84px;
-  height: 42px;
-  top: 14px;
-  left: -36px;
-  background-image: url('./assets/halloween/bat.svg');
-  transform: rotate(-8deg);
-  opacity: 0.9;
-}
-.login input { padding: 11px 13px; font-size: 1rem; }
-.login button { padding: 10px 14px; font-weight: 650; }
+.login::after { content: ""; position: absolute; pointer-events: none; background: no-repeat center / contain; }
+.login::before { width: 76px; height: 76px; top: -30px; right: -22px; background-image: var(--asset-moon); }
+.login::after { width: 84px; height: 42px; top: 14px; left: -36px; background-image: var(--asset-bat); transform: rotate(-8deg); opacity: 0.9; }
+.login-top { display: flex; justify-content: space-between; align-items: center; gap: var(--echo-space-6); }
+.login h1 { margin: 0; font-size: 2.3rem; letter-spacing: -0.01em; color: var(--echo-text); }
+.login p { margin: 0; color: var(--echo-text-dim); }
 
+@media (max-width: 860px) {
+  .split { grid-template-columns: 1fr; }
+  .top { position: static; }
+}
 /* ---------- 8. Lifecycle diagram ---------- */
 
-.flow { margin: 14px 0 6px; padding: 12px 10px 6px; border-radius: var(--r-sm); background: rgba(4, 3, 10, 0.55); border: 1px solid var(--line); }
+.flow { margin: var(--echo-space-7) 0 var(--echo-space-3); padding: var(--echo-space-6) var(--echo-space-5) var(--echo-space-3); border-radius: var(--echo-radius-sm); background: var(--echo-well); border: var(--echo-border-hairline) solid var(--echo-line); }
 .flow svg { width: 100%; height: auto; display: block; }
-.flow figcaption { margin-top: 4px; text-align: center; }
-.flow .node { fill: var(--ink-1); stroke: #3b3566; stroke-width: 1.5; transition: fill 0.3s ease, stroke 0.3s ease; }
-.flow .node-next { stroke: var(--blue-500); fill: #0c1a36; }
-.flow .node-current { stroke: var(--amber-500); fill: #2a1d4f; stroke-width: 2.5; }
-.flow .node-label { fill: var(--text); font-size: 13px; font-weight: 600; pointer-events: none; }
-.flow .edge-label { fill: var(--text-2); font-size: 11px; letter-spacing: 0.04em; }
-.flow .edge.lit .edge-label { fill: var(--amber-200); }
+.flow figcaption { margin-top: var(--echo-space-2); text-align: center; }
+.flow .node { fill: var(--echo-surface); stroke: var(--echo-line); stroke-width: 1.5; transition: fill var(--echo-duration-sweep) var(--echo-ease-sweep), stroke var(--echo-duration-sweep) var(--echo-ease-sweep); }
+.flow .node-next { stroke: var(--echo-accent-2); fill: var(--echo-surface); }
+.flow .node-current { stroke: var(--echo-primary-cap-ink); fill: var(--echo-primary-cap-base); stroke-width: 2.5; }
+.flow .node-label { fill: var(--echo-text); font-size: 13px; font-weight: 600; pointer-events: none; }
+.flow .edge-label { fill: var(--echo-text-dim); font-size: 11px; letter-spacing: 0.04em; }
+.flow .edge.lit .edge-label { fill: var(--echo-text); }
 .flow .edge.lit path { animation: flowdash 1.4s linear infinite; }
-.flow .pulse { fill: none; stroke: rgba(250, 204, 21, 0.75); stroke-width: 2; transform-origin: center; transform-box: fill-box; animation: pulse 1.8s ease-out infinite; }
-
-/* ---------- 9. Dashboard ---------- */
-
-.home .hero { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; margin-bottom: 18px; }
-
-.hero-ring {
-  --pct: 0%;
-  width: 116px;
-  height: 116px;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  background: conic-gradient(var(--amber-500) var(--pct), rgba(139, 92, 246, 0.22) 0);
-  box-shadow: var(--glow-accent);
-  position: relative;
-  animation: rise 0.6s var(--ease) both;
-}
-.hero-ring::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--ink-1); }
-.hero-ring span, .hero-ring small { position: relative; }
-.hero-ring span { font-size: 1.6rem; font-weight: 700; color: var(--amber-200); }
-.hero-ring small { color: var(--text-2); margin-top: -4px; }
-
-.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 8px; }
-.stat {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  text-align: left;
-  padding: 16px 16px 14px;
-  background: linear-gradient(160deg, rgba(139, 92, 246, 0.14), rgba(37, 99, 235, 0.04));
-  border: 1px solid var(--line);
-  color: var(--text);
-}
-.stat-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-2); }
-.stat-value { font-size: 2.2rem; font-weight: 700; line-height: 1.1; background: var(--grad-stat-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.stat-sub { font-size: 0.82rem; color: #b6b9dd; }
-.stat-warm .stat-value { background: linear-gradient(90deg, var(--amber-200), var(--amber-500)); -webkit-background-clip: text; background-clip: text; }
-
-.pipeline { display: flex; height: 34px; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--line); margin: 8px 0 10px; background: rgba(0, 0, 0, 0.35); }
-.pipe-seg { display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; color: var(--ink-3); min-width: 28px; animation: grow 0.8s var(--ease) both; }
-.pipe-seg.s-open { background: var(--blue-500); }
-.pipe-seg.s-in_progress { background: #a78bfa; }
-.pipe-seg.s-blocked { background: var(--danger); }
-.pipe-seg.s-review { background: var(--amber-500); }
-.pipe-seg.s-done { background: var(--ok); }
-.pipe-seg.s-cancelled { background: #94a3b8; }
-
-.legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 8px; }
-.legend-item { display: inline-flex; align-items: center; gap: 6px; }
-
-.two-col { display: grid; grid-template-columns: 1.3fr 1fr; gap: 22px; margin-top: 8px; }
-.feed { list-style: none; padding: 0; margin: 0; position: relative; }
-.feed li { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line-soft); animation: rise 0.4s var(--ease) both; }
-.feed .dot { width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: linear-gradient(135deg, var(--amber-500), var(--violet-500)); box-shadow: 0 0 10px rgba(250, 204, 21, 0.6); flex: none; }
-.quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.done-share { margin-top: 12px; }
-
-/* ---------- 10. Motion ---------- */
-/* Decorative motion is limited to: brand flicker, active tab drift, login drift,
- * lifecycle flow, and entry rises. Everything respects prefers-reduced-motion. */
-
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes drift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
-@keyframes flicker { 0%, 100% { opacity: 1; } 92% { opacity: 1; } 93% { opacity: 0.55; } 94% { opacity: 1; } }
-@keyframes grow { from { transform: scaleX(0.2); opacity: 0; } to { transform: none; opacity: 1; } }
+.flow .pulse { fill: none; stroke: var(--echo-primary-cap-ink); stroke-width: 2; transform-origin: center; transform-box: fill-box; animation: pulse 1.8s ease-out infinite; }
 @keyframes flowdash { to { stroke-dashoffset: -26; } }
 @keyframes pulse { 0% { opacity: 0.9; transform: scale(0.92); } 100% { opacity: 0; transform: scale(1.35); } }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
+/* ---------- 9. Dashboard ---------- */
 
-/* ---------- 11. Responsive ---------- */
-
-@media (max-width: 860px) {
-  .split, .two-col { grid-template-columns: 1fr; }
-  .top { position: static; }
-}
-
-/* ---------- 12. Showcase layer ----------
- * Louder hero, stat cards and brand moments. Only tokens, existing gradients and
- * pseudo-elements. No new class names, no new markup, no looping motion on data.
- */
-
-body {
-  background:
-    radial-gradient(circle at 88% 6%, rgba(250, 204, 21, 0.22), transparent 16%),
-    radial-gradient(1000px 680px at 6% -12%, rgba(139, 92, 246, 0.42), transparent 62%),
-    radial-gradient(900px 640px at 108% 42%, rgba(37, 99, 235, 0.34), transparent 62%),
-    radial-gradient(700px 500px at 50% 110%, rgba(139, 92, 246, 0.22), transparent 60%),
-    repeating-radial-gradient(circle at 0% 0%, transparent 0 58px, rgba(196, 181, 253, 0.04) 58px 59px),
-    linear-gradient(180deg, var(--ink-1), var(--ink-0) 70%);
-  background-attachment: fixed;
-}
-
-.top { padding: 14px 18px; box-shadow: var(--shadow-2), 0 0 44px rgba(139, 92, 246, 0.22), inset 0 -2px 0 rgba(250, 204, 21, 0.35); }
-.top > strong { font-size: 1.22rem; }
-.top > strong::before { width: 28px; height: 25px; filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.55)); }
-
-.tabs button:not(.active):hover:not(:disabled) { color: var(--amber-200); background: rgba(250, 204, 21, 0.08); }
-
-main section {
-  border-color: rgba(139, 92, 246, 0.32);
-  box-shadow: var(--shadow-1), 0 0 36px rgba(139, 92, 246, 0.12);
-}
-main section h2 { font-size: 1.4rem; letter-spacing: 0.02em; }
-
-/* Hero: a display panel with a violet-to-amber glow behind the title. */
 .home .hero {
   position: relative;
-  padding: 22px 24px;
-  margin: -18px -20px 22px;
-  border-radius: var(--r-md);
-  background:
-    radial-gradient(420px 220px at 0% 0%, rgba(139, 92, 246, 0.45), transparent 70%),
-    radial-gradient(360px 200px at 100% 100%, rgba(250, 204, 21, 0.22), transparent 70%),
-    linear-gradient(120deg, rgba(37, 99, 235, 0.18), rgba(7, 6, 13, 0.6) 55%);
-  border: 1px solid rgba(250, 204, 21, 0.28);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45), 0 0 50px rgba(139, 92, 246, 0.3);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--echo-space-10);
+  flex-wrap: wrap;
+  padding: var(--echo-space-8) var(--echo-space-9);
+  margin: calc(var(--echo-space-8) * -1) calc(var(--echo-space-9) * -1) var(--echo-space-9);
+  border-radius: var(--echo-radius-lg);
+  background: color-mix(in oklab, var(--echo-accent) 14%, var(--echo-surface));
+  border: var(--echo-border-hairline) solid var(--echo-line);
+  box-shadow: var(--echo-shadow-panel);
 }
+.home .hero h1 { margin: var(--echo-space-1) 0 var(--echo-space-2); font-size: 2.6rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; color: var(--echo-text); }
+.home .hero .note { font-size: var(--echo-text-lg); color: var(--echo-accent-1); }
 .home .hero .eyebrow {
   display: inline-block;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  background: rgba(250, 204, 21, 0.1);
+  padding: var(--echo-space-1) var(--echo-space-5);
+  border-radius: var(--echo-radius-full);
+  border: var(--echo-border-hairline) solid var(--echo-primary-cap-ink);
+  color: var(--echo-primary-cap-ink);
 }
-.home .hero h1 { font-size: 2.8rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; }
-.home .hero .note { font-size: 1rem; color: #d8d4f5; }
 
 .hero-ring {
-  width: 150px;
-  height: 150px;
+  --pct: 0%;
+  width: 140px;
+  height: 140px;
+  display: grid;
+  place-items: center;
+  align-content: center;
   border-radius: 50%;
-  background: conic-gradient(var(--amber-500) var(--pct), var(--violet-500) var(--pct), rgba(139, 92, 246, 0.22) 0);
-  box-shadow: 0 0 34px rgba(250, 204, 21, 0.35), 0 0 60px rgba(139, 92, 246, 0.3);
-}
-.hero-ring::before { inset: 12px; box-shadow: inset 0 0 22px rgba(139, 92, 246, 0.35); }
-.hero-ring span { font-size: 2.1rem; }
-
-/* Stat cards: a coloured top bar and a lift on hover. */
-.stat {
+  background: conic-gradient(var(--echo-primary-cap-ink) var(--pct), var(--echo-well) 0);
   position: relative;
+  animation: rise 0.6s ease both;
+}
+.hero-ring::before { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: var(--echo-surface); }
+.hero-ring span, .hero-ring small { position: relative; }
+.hero-ring span { font-size: 2rem; font-weight: 700; color: var(--echo-text); }
+.hero-ring small { color: var(--echo-text-dim); margin-top: calc(var(--echo-space-2) * -1); }
+
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--echo-space-6); margin-bottom: var(--echo-space-4); }
+button.stat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--echo-space-2);
+  padding: var(--echo-space-7) var(--echo-space-7) var(--echo-space-6);
   overflow: hidden;
-  padding: 18px 18px 16px;
-  cursor: pointer;
-  transition: transform var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease), border-color var(--dur-base);
+  background: var(--echo-surface);
+  border: var(--echo-border-hairline) solid var(--echo-line);
+  border-radius: var(--echo-radius-md);
+  box-shadow: var(--echo-shadow-panel);
+  color: var(--echo-text);
+  transition: transform var(--echo-duration-sweep) var(--echo-ease-sweep), border-color var(--echo-duration-sweep);
 }
-.stat::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 4px;
-  background: var(--grad-signature);
-  background-size: 200% 100%;
-}
-.stat:hover:not(:disabled) {
-  transform: translateY(-3px);
-  border-color: var(--amber-500);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45), 0 0 28px rgba(139, 92, 246, 0.35);
-}
-.stat-value { font-size: 2.8rem; }
-.stat-warm { border-color: rgba(250, 204, 21, 0.35); }
-.stat-warm::before { background: linear-gradient(90deg, var(--amber-200), var(--amber-500)); }
-.stat-label { color: var(--amber-200); font-weight: 600; }
+button.stat::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--echo-accent); }
+button.stat-warm::before { background: var(--echo-primary-cap-ink); }
+button.stat:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--echo-accent-ink); }
+button.stat:focus-visible { outline: 2px solid var(--echo-accent-ink); outline-offset: 2px; }
+.stat-label { font-size: var(--echo-text-xs); text-transform: uppercase; letter-spacing: var(--echo-tracking-wider); color: var(--echo-text-dim); }
+.stat-value { font-size: 2.8rem; font-weight: 700; line-height: 1.1; color: var(--echo-text); }
+.stat-warm .stat-value { color: var(--echo-primary-cap-ink); }
+.stat-sub { font-size: var(--echo-text-sm); color: var(--echo-accent-1); }
 
-h3 { font-size: 1.05rem; letter-spacing: 0.01em; }
+h3 { font-size: var(--echo-text-lg); letter-spacing: 0.01em; }
 
-.pipeline { height: 44px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
-.pipe-seg { font-size: 0.95rem; }
+.pipeline { display: flex; height: 44px; border-radius: var(--echo-radius-sm); overflow: hidden; border: var(--echo-border-hairline) solid var(--echo-line); margin: var(--echo-space-4) 0 var(--echo-space-5); background: var(--echo-well); box-shadow: var(--echo-shadow-well, none); }
+.pipe-seg { display: flex; align-items: center; justify-content: center; font-size: var(--echo-text-md); font-weight: 700; color: var(--echo-well); min-width: 28px; animation: grow 0.8s ease both; }
+.pipe-seg.s-open { background: var(--echo-accent-2); }
+.pipe-seg.s-in_progress { background: var(--echo-accent); }
+.pipe-seg.s-blocked { background: var(--state-bad); }
+.pipe-seg.s-review { background: var(--echo-primary-cap-ink); }
+.pipe-seg.s-done { background: var(--state-ok); }
+.pipe-seg.s-cancelled { background: var(--echo-text-dim); }
+@keyframes grow { from { transform: scaleX(0.2); opacity: 0; } to { transform: none; opacity: 1; } }
 
-.quick button {
-  padding: 12px 14px;
-  font-weight: 600;
-  background: rgba(139, 92, 246, 0.18);
-  border-color: rgba(139, 92, 246, 0.55);
-}
-.quick button:hover:not(:disabled) { background: rgba(250, 204, 21, 0.12); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--echo-space-5) var(--echo-space-8); margin-bottom: var(--echo-space-4); }
+.legend-item { display: inline-flex; align-items: center; gap: var(--echo-space-3); }
 
-.feed .dot { width: 11px; height: 11px; margin-top: 5px; }
-
-/* Primary actions read as the loudest thing on the page. */
-button[type="submit"] {
-  padding: 8px 18px;
-  /* Keeps the cap's edge from the hardware section, with the glow from this layer. */
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 4px 0 var(--cap-edge-primary),
-    0 8px 26px rgba(139, 92, 246, 0.5),
-    0 0 22px rgba(250, 204, 21, 0.2);
-}
-
-/* Login: a bigger title and a stronger glow. */
-.login { max-width: 480px; padding: 40px 36px; }
-.login h1 { font-size: 2.3rem; letter-spacing: -0.01em; }
-.login::before { width: 96px; height: 96px; top: -40px; right: -30px; }
-.login::after { width: 100px; height: 50px; }
-.login button[type="submit"] { padding: 11px 16px; }
+.two-col { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--echo-space-9); margin-top: var(--echo-space-4); }
+.feed { list-style: none; padding: 0; margin: 0; position: relative; }
+.feed li { display: flex; gap: var(--echo-space-6); padding: var(--echo-space-5) 0; border-bottom: var(--echo-border-hairline) solid color-mix(in oklab, var(--echo-line) 60%, transparent); animation: rise 0.4s ease both; }
+.feed .dot { width: 10px; height: 10px; margin-top: var(--echo-space-3); border-radius: 50%; background: var(--echo-primary-cap-ink); box-shadow: var(--echo-shadow-chip); flex: none; }
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: var(--echo-space-5); }
+.done-share { margin-top: var(--echo-space-6); }
 
 @media (max-width: 860px) {
-  .home .hero { margin: -12px -8px 18px; }
+  .two-col { grid-template-columns: 1fr; }
+  .home .hero { margin: calc(var(--echo-space-6) * -1) calc(var(--echo-space-5) * -1) var(--echo-space-7); }
   .home .hero h1 { font-size: 2.1rem; }
   .hero-ring { width: 120px; height: 120px; }
+}
+
+/* ---------- 10. Focus and motion ---------- */
+/* Decorative motion: brand flicker is gone; remaining motion is Echo's own, the lifecycle
+ * flow, the login drift and entry rises. All of it respects prefers-reduced-motion. */
+
+:focus-visible { outline: 2px solid var(--echo-accent-ink); outline-offset: 2px; border-radius: var(--echo-radius-sm); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

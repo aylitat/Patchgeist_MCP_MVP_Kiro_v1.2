@@ -1,0 +1,12 @@
+{
+  "$schema": "https://echo-ui.com/e/schema/config.json",
+  "dir": "src\\components\\echo",
+  "framework": "vite",
+  "packageManager": "npm",
+  "registry": "https://echo-ui.com/e",
+  "seed": {
+    "accent": "#8B6FE8",
+    "chassis": "#232130",
+    "paper": "#C49617"
+  }
+}

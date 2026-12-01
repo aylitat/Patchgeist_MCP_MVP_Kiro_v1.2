@@ -1,8 +1,10 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
 import { useI18n } from './i18n';
+import { Panel } from './components/echo/panel';
 import { Chip } from './ui';
 import type { EventItem, Handoff, Overview, Proposal } from './types';
+import { HardwareButton } from './components/echo/hardware-button';
 
 interface Props {
   overview: Overview;
@@ -92,7 +94,7 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
   const doneShare = total === 0 ? 0 : Math.round(((counts['done'] ?? 0) / total) * 100);
 
   return (
-    <section className="home">
+    <Panel className="home page-card">
       <div className="hero">
         <div>
           <p className="eyebrow">{t('Project')}</p>
@@ -179,10 +181,10 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
         <div>
           <h3>{t('Quick actions')}</h3>
           <div className="quick">
-            <button onClick={() => onNavigate('invite')}>{t('New invitation code')}</button>
-            <button onClick={() => onNavigate('approvals')}>{t('Review proposals')}</button>
-            <button onClick={() => onNavigate('issues')}>{t('Open the issue board')}</button>
-            <button onClick={() => onNavigate('topics')}>{t('Post to a topic')}</button>
+            <HardwareButton variant="neutral" onClick={() => onNavigate('invite')}>{t('New invitation code')}</HardwareButton>
+            <HardwareButton variant="neutral" onClick={() => onNavigate('approvals')}>{t('Review proposals')}</HardwareButton>
+            <HardwareButton variant="neutral" onClick={() => onNavigate('issues')}>{t('Open the issue board')}</HardwareButton>
+            <HardwareButton variant="neutral" onClick={() => onNavigate('topics')}>{t('Post to a topic')}</HardwareButton>
           </div>
           <p className="note done-share">
             {t('{pct}% of issues are done. Closed work: {done} done, {cancelled} cancelled.', {
@@ -193,6 +195,6 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
           </p>
         </div>
       </div>
-    </section>
+    </Panel>
   );
 }

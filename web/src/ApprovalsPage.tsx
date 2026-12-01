@@ -1,8 +1,12 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
 import { useI18n } from './i18n';
+import { Panel } from './components/echo/panel';
 import { Chip } from './ui';
 import type { Overview, Proposal } from './types';
+import { Field } from './components/echo/field';
+import { HardwareButton } from './components/echo/hardware-button';
+import { Select } from './components/echo/select';
 
 interface Props {
   overview: Overview;
@@ -108,7 +112,7 @@ export function ApprovalsPage({ overview, onError }: Props) {
   };
 
   return (
-    <section>
+    <Panel className="page-card">
       <h2>{t('Approvals')}</h2>
       <p className="note">
         {t('Agents ask for invitations and dispatches here. Nothing happens until you approve. You cannot decide a proposal you filed.')}{' '}
@@ -118,13 +122,12 @@ export function ApprovalsPage({ overview, onError }: Props) {
       {approvers.length > 0 && (
         <label>
           {t('Deciding as')}
-          <select value={actorId} onChange={(e) => setActorId(e.target.value)} aria-label={t('Deciding as')}>
-            {approvers.map((a) => (
-              <option key={a.actorId} value={a.actorId}>
-                {a.displayName} ({a.role})
-              </option>
-            ))}
-          </select>
+          <Select
+            aria-label={t('Deciding as')}
+            value={actorId}
+            onValueChange={(value) => setActorId(value)}
+            options={approvers.map((a) => ({ value: a.actorId, label: `${a.displayName} (${a.role})` }))}
+          />
         </label>
       )}
 
@@ -155,18 +158,20 @@ export function ApprovalsPage({ overview, onError }: Props) {
                   <td>
                     {p.status === 'pending' ? (
                       <div className="stack-tight">
-                        <input
+                        <Field
+                          aria-label={t('Reason (optional)')}
                           placeholder={t('Reason (optional)')}
                           value={reasons[p.id] ?? ''}
-                          onChange={(e) => setReasons((r) => ({ ...r, [p.id]: e.target.value }))}
+                          onValueChange={(value) => setReasons((r) => ({ ...r, [p.id]: value }))}
                           maxLength={500}
+                          size="sm"
                         />
-                        <button disabled={!actorId || ownProposal} title={ownProposal ? selfNote : t('approve')} onClick={() => decide(p, 'approve')}>
+                        <HardwareButton size="sm" variant="primary" disabled={!actorId || ownProposal} title={ownProposal ? selfNote : t('approve')} onClick={() => decide(p, 'approve')}>
                           {t('approve')}
-                        </button>
-                        <button disabled={!actorId || ownProposal} title={ownProposal ? selfNote : t('decline')} onClick={() => decide(p, 'reject')}>
+                        </HardwareButton>
+                        <HardwareButton size="sm" variant="neutral" disabled={!actorId || ownProposal} title={ownProposal ? selfNote : t('decline')} onClick={() => decide(p, 'reject')}>
                           {t('decline')}
-                        </button>
+                        </HardwareButton>
                         {ownProposal && <span className="note">{selfNote}</span>}
                       </div>
                     ) : (
@@ -182,6 +187,6 @@ export function ApprovalsPage({ overview, onError }: Props) {
           </tbody>
         </table>
       )}
-    </section>
+    </Panel>
   );
 }

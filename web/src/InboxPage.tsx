@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import { useI18n } from './i18n';
+import { Panel } from './components/echo/panel';
 import type { InboxView, Overview } from './types';
+import { Select } from './components/echo/select';
 
 interface Props {
   overview: Overview;
@@ -27,20 +29,19 @@ export function InboxPage({ overview, onError }: Props) {
   }, [actorId, onError, overview]);
 
   return (
-    <section>
+    <Panel className="page-card">
       <h2>{t('Inbox')}</h2>
       <p className="note">
         {t('Read-only. Reading does not acknowledge items. An acknowledgement is the actor\'s own action, and it does not answer a request.')}
       </p>
       <label>
         {t('Member')}
-        <select value={actorId} onChange={(e) => setActorId(e.target.value)} aria-label={t('Member')}>
-          {overview.members.map((m) => (
-            <option key={m.actorId} value={m.actorId}>
-              {m.displayName} ({m.kind})
-            </option>
-          ))}
-        </select>
+        <Select
+          aria-label={t('Member')}
+          value={actorId}
+          onValueChange={(value) => setActorId(value)}
+          options={overview.members.map((m) => ({ value: m.actorId, label: `${m.displayName} (${m.kind})` }))}
+        />
       </label>
 
       {view && (
@@ -75,6 +76,6 @@ export function InboxPage({ overview, onError }: Props) {
           </ul>
         </>
       )}
-    </section>
+    </Panel>
   );
 }
