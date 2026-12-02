@@ -12,7 +12,10 @@ This document describes how to build each output of the project: the service, th
 
 ```
 npm ci
+npm ci --prefix web
 ```
+
+The root `package.json` holds the service's dependencies. The admin UI's dependencies (Echo UI, Base UI, GSAP, and the UI's own React and Vite) are in `web/package.json`, so both installs are needed. Building the UI without `npm ci --prefix web` fails with `Rolldown failed to resolve import "echo-ui-core/check"`.
 
 Use `npm ci`, not `npm install`, so the build uses the committed lock files exactly (`package-lock.json` at the root and `web/package-lock.json`). `web/echo-lock.json` records the Echo UI components that were copied into `web/src/components/echo/`; it is read by the Echo CLI and is not an npm lock file.
 

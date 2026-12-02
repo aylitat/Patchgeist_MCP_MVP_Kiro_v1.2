@@ -19,6 +19,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # The admin UI's dependencies are declared in web/package.json, not the root.
+      - run: npm ci --prefix web
       - name: Test
         run: npm test
       - name: Build server and admin UI
