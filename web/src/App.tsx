@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
-import { api, clearToken, getToken, setToken, ApiFailure } from './api';
+import { api, clearToken, getToken, setToken, ApiFailure, DEMO } from './api';
 import { ActivityPage } from './ActivityPage';
 import { ApprovalsPage } from './ApprovalsPage';
 import { DashboardPage } from './DashboardPage';
@@ -86,6 +86,11 @@ export function App() {
 
   return (
     <div className="app">
+      {DEMO && (
+        <p className="demo-banner" role="status">
+          {t('Public demo, read-only. The data is simulated by a scripted run, not a live Kiro IDE session.')}
+        </p>
+      )}
       <SizeProvider size="sm">
       <header className="top">
         <strong>{t('Patchgeist admin')}</strong>

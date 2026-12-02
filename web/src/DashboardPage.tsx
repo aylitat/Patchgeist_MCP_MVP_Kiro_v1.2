@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
 import { useI18n } from './i18n';
 import { Empty } from './ui';
-import { Panel } from './components/echo/panel';
 import { Chip } from './ui';
 import type { EventItem, Handoff, Overview, Proposal } from './types';
 import { HardwareButton } from './components/echo/hardware-button';
@@ -98,7 +97,7 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
   const doneShare = total === 0 ? 0 : Math.round(((counts['done'] ?? 0) / total) * 100);
 
   return (
-    <Panel className="home page-card">
+    <section className="home page-card">
       <div className="hero">
         <div>
           <p className="eyebrow">{t('Project')}</p>
@@ -117,7 +116,7 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
           size="sm"
           title={t('Members')}
           footer={
-            <HardwareButton variant="neutral" size="md" fullWidth onClick={() => onNavigate('team')}>
+            <HardwareButton variant="neutral" fullWidth onClick={() => onNavigate('team')}>
               {t('Open members')}
             </HardwareButton>
           }
@@ -128,7 +127,7 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
           size="sm"
           title={t('Open work')}
           footer={
-            <HardwareButton variant="neutral" size="md" fullWidth onClick={() => onNavigate('issues')}>
+            <HardwareButton variant="neutral" fullWidth onClick={() => onNavigate('issues')}>
               {t('Open issues')}
             </HardwareButton>
           }
@@ -139,7 +138,7 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
           size="sm"
           title={t('Awaiting approval')}
           footer={
-            <HardwareButton variant="primary" size="md" fullWidth onClick={() => onNavigate('approvals')}>
+            <HardwareButton variant="primary" fullWidth onClick={() => onNavigate('approvals')}>
               {t('Review approvals')}
             </HardwareButton>
           }
@@ -150,7 +149,7 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
           size="sm"
           title={t('Handoffs')}
           footer={
-            <HardwareButton variant="neutral" size="md" fullWidth onClick={() => onNavigate('activity')}>
+            <HardwareButton variant="neutral" fullWidth onClick={() => onNavigate('activity')}>
               {t('Open activity')}
             </HardwareButton>
           }
@@ -161,7 +160,7 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
           size="sm"
           title={t('Topics')}
           footer={
-            <HardwareButton variant="neutral" size="md" fullWidth onClick={() => onNavigate('topics')}>
+            <HardwareButton variant="neutral" fullWidth onClick={() => onNavigate('topics')}>
               {t('Open topics')}
             </HardwareButton>
           }
@@ -228,6 +227,6 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
           </p>
         </div>
       </div>
-    </Panel>
+    </section>
   );
 }

@@ -1,4 +1,4 @@
-﻿import { StrictMode } from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { EchoCheck } from 'echo-ui-core/check';
 import { SoundProvider } from 'echo-ui-core/sound';

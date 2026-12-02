@@ -1,0 +1,16 @@
+{
+  "name": "Typecheck admin UI on save",
+  "version": "1.0.0",
+  "description": "When an admin UI source file is saved, run the web typecheck so type errors show up at once.",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "web/src/**/*.ts",
+      "web/src/**/*.tsx"
+    ]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "npm run typecheck:web"
+  }
+}

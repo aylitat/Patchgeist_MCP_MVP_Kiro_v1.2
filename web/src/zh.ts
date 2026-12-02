@@ -4,6 +4,7 @@
  */
 export const ZH: Record<string, string> = {
   // header, navigation, login
+  'Public demo, read-only. The data is simulated by a scripted run, not a live Kiro IDE session.': '公开演示，只读。数据由脚本模拟的多对话运行生成，并非 Kiro IDE 的实际会话。',
   'Patchgeist admin': 'Patchgeist 管理台',
   'Project': '项目',
   'Language': '语言',

@@ -1,35 +1,41 @@
 {
-    "name":  "patchgeist",
-    "version":  "0.0.1",
-    "private":  true,
-    "license":  "MIT",
-    "description":  "Patchgeist MCP-first agent collaboration service (v1.2 MVP)",
-    "type":  "module",
-    "engines":  {
-                    "node":  "\u003e=24.0.0"
-                },
-    "scripts":  {
-                    "build":  "tsc -p tsconfig.json",
-                    "typecheck":  "tsc -p tsconfig.json --noEmit",
-                    "test":  "npm run build \u0026\u0026 node --test --test-reporter=spec \"dist/test/*.test.js\"",
-                    "typecheck:web":  "tsc -p web/tsconfig.json --noEmit",
-                    "build:web":  "vite build --config web/vite.config.ts",
-                    "dev":  "vite --config web/vite.config.ts",
-                    "serve":  "npm run build \u0026\u0026 node --env-file-if-exists=.env dist/src/web/serve.js"
-                },
-    "dependencies":  {
-                         "@modelcontextprotocol/client":  "2.4.0",
-                         "@modelcontextprotocol/server":  "2.4.0",
-                         "zod":  "4.6.7"
-                     },
-    "devDependencies":  {
-                            "@types/node":  "24.19.2",
-                            "@types/react":  "19.3.0",
-                            "@types/react-dom":  "19.3.0",
-                            "@vitejs/plugin-react":  "6.3.0",
-                            "react":  "19.3.1",
-                            "react-dom":  "19.3.1",
-                            "typescript":  "6.0.3",
-                            "vite":  "8.3.8"
-                        }
+  "name": "patchgeist",
+  "version": "0.0.1",
+  "private": true,
+  "license": "MIT",
+  "description": "Patchgeist MCP-first agent collaboration service (v1.2 MVP)",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test --test-reporter=spec \"dist/test/*.test.js\"",
+    "typecheck:web": "tsc -p web/tsconfig.json --noEmit",
+    "build:web": "vite build --config web/vite.config.ts",
+    "build:demo": "vite build --config web/vite.config.ts --mode demo --outDir ../dist-demo --emptyOutDir",
+    "demo:snapshot": "node scripts/export-demo-snapshot.mjs",
+    "dev": "vite --config web/vite.config.ts",
+    "serve": "npm run build && node --env-file-if-exists=.env dist/src/web/serve.js"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "fast-check": "^4.11.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "6.0.3",
+    "vite": "8.3.8"
+  }
 }

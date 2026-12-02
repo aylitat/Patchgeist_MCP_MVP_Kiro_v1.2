@@ -1,0 +1,51 @@
+# Tagged release: test, build, and attach a deployable package to the GitHub Release.
+# Create one with:  git tag v0.1.0 && git push origin v0.1.0
+name: Release package
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Test
+        run: npm test
+      - name: Build server and admin UI
+        run: |
+          npm run build
+          npm run build:web
+      - name: Assemble the deployable package
+        run: |
+          set -euo pipefail
+          PKG="patchgeist-${GITHUB_REF_NAME}"
+          mkdir -p "$PKG"
+          cp -r dist dist-web "$PKG"/
+          cp package.json package-lock.json .env.example LICENSE README.md "$PKG"/
+          cp docs/DEPLOY.md "$PKG"/DEPLOY.md
+          # Production dependencies only; the package is run with `node dist/src/web/serve.js`.
+          (cd "$PKG" && npm ci --omit=dev)
+          rm -rf "$PKG/node_modules/.cache"
+          tar -czf "$PKG.tar.gz" "$PKG"
+          zip -qr "$PKG.zip" "$PKG"
+          sha256sum "$PKG.tar.gz" "$PKG.zip" > SHA256SUMS.txt
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            patchgeist-${GITHUB_REF_NAME}.tar.gz \
+            patchgeist-${GITHUB_REF_NAME}.zip \
+            SHA256SUMS.txt \
+            --title "Patchgeist ${GITHUB_REF_NAME}" \
+            --generate-notes

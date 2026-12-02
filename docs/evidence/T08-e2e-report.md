@@ -1,6 +1,6 @@
 # T08 自动化端到端演示报告
 
-生成时间：2026-11-30T13:17:05.734Z。命令：`node scripts/e2e-demo.mjs`。
+生成时间：2026-12-02T10:28:12.964Z。命令：`node scripts/e2e-demo.mjs`。
 
 ## 范围
 
@@ -14,7 +14,7 @@
 
 | 阶段 | 检查项 | 结果 | 备注 |
 |---|---|---|---|
-| setup | admin API creates the project, three roles and a person | 通过 | project a046a2a9 |
+| setup | admin API creates the project, three roles and a person | 通过 | project f091a823 |
 | join | chat A without a capability is refused with session_required | 通过 |  |
 | join | chat A and chat B join as different Actors on different roles | 通过 |  |
 | join | a used invitation cannot be redeemed again | 通过 |  |
@@ -38,7 +38,7 @@
 | takeover | chat B, the predecessor, is refused on issue 2 | 通过 |  |
 | takeover | chat C, the owner now, can act with the new version | 通过 |  |
 | takeover | the successor reads chat B note with chat B as its author | 通过 |  |
-| restart | the server restarts on the same database with a new process id | 通过 | pid 25668 -> 33960 |
+| restart | the server restarts on the same database with a new process id | 通过 | pid 36592 -> 27460 |
 | restart | chat A keeps its identity after the restart | 通过 |  |
 | restart | issue 1 is still done with the same version | 通过 |  |
 | restart | after the restart, the predecessor still cannot write to issue 2 | 通过 |  |
