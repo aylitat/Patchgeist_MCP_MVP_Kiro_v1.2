@@ -6,7 +6,12 @@
  * at build time by VITE_DEMO=true (see web/.env.demo). A normal build never enters this path.
  */
 export const DEMO = import.meta.env.VITE_DEMO === 'true';
-const DEMO_TOKEN = 'demo-readonly';
+/**
+ * A placeholder, not a credential. The demo never checks a token, and this value
+ * grants nothing on any server. It is prefilled on the sign-in page so the demo can be
+ * entered without typing anything. Never put a real admin token in a public build.
+ */
+export const DEMO_TOKEN = 'demo-readonly-token';
 
 /**
  * The admin token is kept in sessionStorage for this browser tab only. It is

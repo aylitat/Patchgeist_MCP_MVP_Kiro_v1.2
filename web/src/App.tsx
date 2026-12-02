@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
-import { api, clearToken, getToken, setToken, ApiFailure, DEMO } from './api';
+import { api, clearToken, getToken, setToken, ApiFailure, DEMO, DEMO_TOKEN } from './api';
 import { ActivityPage } from './ActivityPage';
 import { ApprovalsPage } from './ApprovalsPage';
 import { DashboardPage } from './DashboardPage';
@@ -183,7 +183,7 @@ export function App() {
 
 function Login({ onDone }: { onDone: () => void }) {
   const { t, lang, setLang } = useI18n();
-  const [token, setTokenInput] = useState('');
+  const [token, setTokenInput] = useState(DEMO ? DEMO_TOKEN : '');
   const [message, setMessage] = useState<string | null>(null);
   return (
     <div className="login">
