@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import { useI18n } from './i18n';
+import { Empty } from './ui';
 import { Panel } from './components/echo/panel';
 import type { Message, Overview } from './types';
 import { Field } from './components/echo/field';
@@ -69,7 +70,7 @@ export function TopicsPage({ overview, onChanged, onError }: Props) {
               <Item title={item.title} onClick={() => setSelectedId(item.id)} />
             </li>
           ))}
-          {overview.topics.length === 0 && <li className="note">{t('No topics yet.')}</li>}
+          {overview.topics.length === 0 && <li><Empty title={t('No topics yet.')} /></li>}
         </ul>
         <form
           className="stack"
@@ -119,7 +120,7 @@ export function TopicsPage({ overview, onChanged, onError }: Props) {
                   <div>{m.body}</div>
                 </li>
               ))}
-              {thread.messages.items.length === 0 && <li className="note">{t('No messages yet.')}</li>}
+              {thread.messages.items.length === 0 && <li><Empty title={t('No messages yet.')} /></li>}
             </ol>
             <form
               className="stack"

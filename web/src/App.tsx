@@ -15,6 +15,7 @@ import { HardwareButton } from './components/echo/hardware-button';
 import { Select } from './components/echo/select';
 import { Segmented } from './components/echo/segmented';
 import { Tabs } from './components/echo/tabs';
+import { SizeProvider } from './components/echo/size';
 
 type Tab = 'home' | 'team' | 'invite' | 'issues' | 'topics' | 'approvals' | 'inbox' | 'activity';
 
@@ -85,6 +86,7 @@ export function App() {
 
   return (
     <div className="app">
+      <SizeProvider size="sm">
       <header className="top">
         <strong>{t('Patchgeist admin')}</strong>
         <Select
@@ -136,6 +138,7 @@ export function App() {
           </HardwareButton>
         </div>
       </header>
+      </SizeProvider>
 
       <nav className="tabs">
         <Tabs value={tab} onValueChange={(value: string) => setTab(value as Tab)}>

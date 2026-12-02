@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import { useI18n } from './i18n';
+import { Empty } from './ui';
 import { Panel } from './components/echo/panel';
 import type { EventItem, Handoff } from './types';
 import { HardwareButton } from './components/echo/hardware-button';
@@ -34,7 +35,7 @@ export function ActivityPage({ projectId, onError }: Props) {
   return (
     <Panel className="page-card">
       <h2>{t('Handoffs')}</h2>
-      {handoffs.length === 0 && <p className="note">{t('No takeovers yet.')}</p>}
+      {handoffs.length === 0 && <Empty title={t('No takeovers yet.')} />}
       <table>
         <thead>
           <tr>

@@ -41,7 +41,8 @@ export const ZH: Record<string, string> = {
   'takeovers recorded': '已记录的接班',
   'open discussions': '进行中的讨论',
   'Where the work is': '工作分布',
-  'No issues yet. Create one through an agent, or on the Issues page once a member exists.': '还没有任务。请让智能体创建，或在添加成员后到任务页创建。',
+  'No issues yet.': '还没有任务。',
+  'Create one through an agent, or on the Issues page once a member exists.': '请让智能体创建，或在添加成员后到任务页创建。',
   'Issues by status': '按状态统计的任务',
   'Recent activity': '最近动态',
   'Nothing has happened yet.': '还没有任何动态。',
@@ -126,6 +127,12 @@ export const ZH: Record<string, string> = {
   'Role for the person': '成员的角色',
   'Role name': '角色名称',
   'Sections': '页面导航',
+  'Open members': '查看成员',
+  'Open issues': '查看问题',
+  'Review approvals': '处理审批',
+  'Open activity': '查看活动',
+  'Open topics': '查看话题',
+  'Issues done': '问题完成度',
   'Add person': '添加成员',
 
   // invitations

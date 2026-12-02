@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import { useI18n } from './i18n';
+import { Empty } from './ui';
 import { Panel } from './components/echo/panel';
 import type { InboxView, Overview } from './types';
 import { Select } from './components/echo/select';
@@ -57,7 +58,7 @@ export function InboxPage({ overview, onError }: Props) {
           </ul>
 
           <h3>{t('Unacknowledged notices')}</h3>
-          {view.inbox.items.length === 0 && <p className="note">{t('Nothing waiting.')}</p>}
+          {view.inbox.items.length === 0 && <Empty title={t('Nothing waiting.')} />}
           <ul>
             {view.inbox.items.map((item) => (
               <li key={item.id}>

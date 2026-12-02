@@ -7,11 +7,51 @@
 /* ---------- 1. Roles and exceptions ---------- */
 
 :root {
+  /* Halloween brand palette (docs/DESIGN_SYSTEM.md). Echo components read these through
+   * their --echo-* role names, so the Echo parts keep their shapes and take this colour. */
+  --ink-0: #07060d;
+  --ink-1: #120c26;
+  --ink-2: #1b1436;
+  --ink-3: #0b0817;
+  --violet-500: #8b5cf6;
+  --violet-300: #c4b5fd;
+  --blue-700: #2563eb;
+  --blue-500: #60a5fa;
+  --blue-300: #bfdbfe;
+  --amber-500: #facc15;
+  --amber-200: #fef08a;
+  --text: #f3f1ff;
+  --text-2: #a3a6c7;
+  --text-3: #5b5f82;
+  --grad-signature: linear-gradient(90deg, var(--blue-700), var(--violet-500), var(--amber-500));
+  --grad-brand-text: linear-gradient(90deg, var(--violet-300), var(--amber-500));
+  --grad-stat-text: linear-gradient(90deg, #f3f1ff, var(--blue-300));
+
   /* Semantic state colours: the only literal colours here. Green and red keep status
    * readable whatever the seed is; everything else is a theme role. */
   --state-ok: #86efac;
   --state-bad: #f87171;
   --state-bad-ink: #fecaca;
+
+  /* Echo role overrides. These replace the seed-derived greys with the brand neutrals. */
+  --echo-well: var(--ink-0);
+  --echo-surface: var(--ink-2);
+  --echo-chassis: var(--ink-2);
+  --echo-text: var(--text);
+  --echo-text-dim: var(--text-2);
+  --echo-accent: var(--violet-500);
+  --echo-accent-highlight: var(--violet-300);
+  --echo-accent-glow: var(--violet-500);
+  --echo-accent-ink: var(--violet-300);
+  --echo-accent-1: #d8d4f5;
+  --echo-accent-2: var(--blue-500);
+  --echo-accent-3: var(--violet-500);
+  --echo-accent-4: #7c3aed;
+  --echo-accent-5: #5b21b6;
+  --echo-accent-6: #3b1d7a;
+  --echo-accent-7: var(--ink-2);
+  --echo-primary-cap-ink: var(--amber-500);
+  --echo-line: rgba(139, 92, 246, 0.32);
 
   /* Decorative assets, shared by several sections. */
   --asset-corner: url('./assets/halloween/web-corner.svg');
@@ -31,9 +71,11 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(900px 600px at 8% -10%, color-mix(in oklab, var(--echo-accent) 22%, transparent), transparent 60%),
-    radial-gradient(800px 600px at 110% 40%, color-mix(in oklab, var(--echo-accent-2) 12%, transparent), transparent 60%),
-    var(--echo-well);
+    radial-gradient(circle at 88% 6%, rgba(250, 204, 21, 0.22), transparent 16%),
+    radial-gradient(1000px 680px at 6% -12%, rgba(139, 92, 246, 0.42), transparent 62%),
+    radial-gradient(900px 640px at 108% 42%, rgba(37, 99, 235, 0.34), transparent 62%),
+    radial-gradient(700px 500px at 50% 110%, rgba(139, 92, 246, 0.22), transparent 60%),
+    linear-gradient(180deg, var(--ink-1), var(--ink-0) 70%);
   background-attachment: fixed;
   color: var(--echo-text);
   font-family: var(--echo-font-sans);
@@ -45,7 +87,11 @@ body {
 
 h2 { margin: 0 0 var(--echo-space-6); font-size: var(--echo-text-xl); font-weight: 650; letter-spacing: 0.01em; color: var(--echo-text); }
 h3 { margin: var(--echo-space-8) 0 var(--echo-space-4); font-size: var(--echo-text-lg); font-weight: 600; color: var(--echo-accent-1); }
-label { color: var(--echo-accent-1); }
+label { color: var(--echo-accent-1); font-size: var(--echo-text-sm); line-height: 1.4; }
+.nowrap { white-space: nowrap; }
+/* Echo's checkbox is drawn at 22px. Beside 0.85rem labels it reads as oversized, so the
+ * box is set to 18px. The tick and the well scale with it. */
+.echo-checkbox { width: 18px; height: 18px; }
 .note { color: var(--echo-text-dim); font-size: var(--echo-text-sm); line-height: 1.5; }
 .eyebrow { margin: 0; font-size: var(--echo-text-xs); letter-spacing: var(--echo-tracking-wide); text-transform: uppercase; color: var(--echo-accent-ink); }
 .mono { font-family: var(--echo-font-mono); font-size: var(--echo-text-sm); color: var(--echo-accent-2); word-break: break-all; }
@@ -174,25 +220,6 @@ fieldset {
 }
 legend { color: var(--echo-text-dim); padding: 0 var(--echo-space-3); font-size: var(--echo-text-sm); }
 
-.empty {
-  text-align: center;
-  padding: var(--echo-space-10) var(--echo-space-8);
-  margin: var(--echo-space-5) 0;
-  border: var(--echo-border-hairline) dashed var(--echo-line);
-  border-radius: var(--echo-radius-md);
-  color: var(--echo-text-dim);
-}
-.empty strong { display: block; color: var(--echo-accent-1); font-size: var(--echo-text-lg); margin-bottom: var(--echo-space-2); }
-.empty::before {
-  content: "";
-  display: block;
-  width: 56px;
-  height: 62px;
-  margin: 0 auto var(--echo-space-5);
-  background: var(--asset-ghost) no-repeat center / contain;
-  opacity: 0.85;
-}
-
 .error {
   color: var(--state-bad-ink);
   background: color-mix(in oklab, var(--state-bad) 14%, transparent);
@@ -291,58 +318,26 @@ legend { color: var(--echo-text-dim); padding: 0 var(--echo-space-3); font-size:
   color: var(--echo-primary-cap-ink);
 }
 
-.hero-ring {
-  --pct: 0%;
-  width: 140px;
-  height: 140px;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  border-radius: 50%;
-  background: conic-gradient(var(--echo-primary-cap-ink) var(--pct), var(--echo-well) 0);
-  position: relative;
-  animation: rise 0.6s ease both;
-}
-.hero-ring::before { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: var(--echo-surface); }
-.hero-ring span, .hero-ring small { position: relative; }
-.hero-ring span { font-size: 2rem; font-weight: 700; color: var(--echo-text); }
-.hero-ring small { color: var(--echo-text-dim); margin-top: calc(var(--echo-space-2) * -1); }
+.hero-meter { min-width: 240px; }
 
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--echo-space-6); margin-bottom: var(--echo-space-4); }
-button.stat {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--echo-space-2);
-  padding: var(--echo-space-7) var(--echo-space-7) var(--echo-space-6);
-  overflow: hidden;
-  background: var(--echo-surface);
-  border: var(--echo-border-hairline) solid var(--echo-line);
-  border-radius: var(--echo-radius-md);
-  box-shadow: var(--echo-shadow-panel);
-  color: var(--echo-text);
-  transition: transform var(--echo-duration-sweep) var(--echo-ease-sweep), border-color var(--echo-duration-sweep);
-}
-button.stat::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--echo-accent); }
-button.stat-warm::before { background: var(--echo-primary-cap-ink); }
-button.stat:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--echo-accent-ink); }
-button.stat:focus-visible { outline: 2px solid var(--echo-accent-ink); outline-offset: 2px; }
-.stat-label { font-size: var(--echo-text-xs); text-transform: uppercase; letter-spacing: var(--echo-tracking-wider); color: var(--echo-text-dim); }
-.stat-value { font-size: 2.8rem; font-weight: 700; line-height: 1.1; color: var(--echo-text); }
-.stat-warm .stat-value { color: var(--echo-primary-cap-ink); }
-.stat-sub { font-size: var(--echo-text-sm); color: var(--echo-accent-1); }
+/* Stat card: an Echo Panel holding a StatTile (the figure) and a Tag (its context),
+ * with one HardwareButton that opens the page it counts. */
+/* Stat cards are Echo Cards (size sm, footer action pinned to the bottom). Their layout is Echo's. */
 
-h3 { font-size: var(--echo-text-lg); letter-spacing: 0.01em; }
+h3 { font-size: 1.05rem; letter-spacing: 0.01em; color: #d8d4f5; }
 
-.pipeline { display: flex; height: 44px; border-radius: var(--echo-radius-sm); overflow: hidden; border: var(--echo-border-hairline) solid var(--echo-line); margin: var(--echo-space-4) 0 var(--echo-space-5); background: var(--echo-well); box-shadow: var(--echo-shadow-well, none); }
-.pipe-seg { display: flex; align-items: center; justify-content: center; font-size: var(--echo-text-md); font-weight: 700; color: var(--echo-well); min-width: 28px; animation: grow 0.8s ease both; }
-.pipe-seg.s-open { background: var(--echo-accent-2); }
-.pipe-seg.s-in_progress { background: var(--echo-accent); }
+/* Status colours: the two semantic states are mixed toward the surface so they sit in the
+ * same palette as the violet and amber roles around them. */
+.pipeline { display: flex; height: 36px; border-radius: var(--echo-radius-sm); overflow: hidden; border: var(--echo-border-hairline) solid var(--echo-line); margin: var(--echo-space-4) 0 var(--echo-space-5); background: var(--echo-well); }
+.pipe-seg { display: flex; align-items: center; justify-content: center; font-size: var(--echo-text-sm); font-weight: 700; color: var(--echo-well); min-width: 28px; animation: grow 0.8s ease both; transform-origin: left center; }
+.pipe-seg + .pipe-seg { border-left: var(--echo-border-hairline) solid var(--echo-well); }
+.pipe-seg.s-open { background: var(--blue-500); }
+.pipe-seg.s-in_progress { background: var(--violet-500); color: var(--text); }
 .pipe-seg.s-blocked { background: var(--state-bad); }
-.pipe-seg.s-review { background: var(--echo-primary-cap-ink); }
+.pipe-seg.s-review { background: var(--amber-500); }
 .pipe-seg.s-done { background: var(--state-ok); }
-.pipe-seg.s-cancelled { background: var(--echo-text-dim); }
+.pipe-seg.s-cancelled { background: #5b5f82; color: var(--text); }
 @keyframes grow { from { transform: scaleX(0.2); opacity: 0; } to { transform: none; opacity: 1; } }
 
 .legend { display: flex; flex-wrap: wrap; gap: var(--echo-space-5) var(--echo-space-8); margin-bottom: var(--echo-space-4); }
@@ -353,13 +348,73 @@ h3 { font-size: var(--echo-text-lg); letter-spacing: 0.01em; }
 .feed li { display: flex; gap: var(--echo-space-6); padding: var(--echo-space-5) 0; border-bottom: var(--echo-border-hairline) solid color-mix(in oklab, var(--echo-line) 60%, transparent); animation: rise 0.4s ease both; }
 .feed .dot { width: 10px; height: 10px; margin-top: var(--echo-space-3); border-radius: 50%; background: var(--echo-primary-cap-ink); box-shadow: var(--echo-shadow-chip); flex: none; }
 .quick { display: grid; grid-template-columns: 1fr 1fr; gap: var(--echo-space-5); }
+.quick > .echo-hw, .quick > .echo-hw .echo-hw__well, .quick > .echo-hw button { width: 100%; }
+.quick > .echo-hw button { justify-content: center; }
 .done-share { margin-top: var(--echo-space-6); }
 
 @media (max-width: 860px) {
   .two-col { grid-template-columns: 1fr; }
   .home .hero { margin: calc(var(--echo-space-6) * -1) calc(var(--echo-space-5) * -1) var(--echo-space-7); }
   .home .hero h1 { font-size: 2.1rem; }
-  .hero-ring { width: 120px; height: 120px; }
+  .hero-meter { min-width: 0; width: 100%; }
+}
+
+/* ---------- 9b. Brand layer ----------
+ * The Halloween look from the pre-Echo design: gradient primary keys, gradient brand text,
+ * glowing hero, violet-edged cards with a gradient top bar. Echo supplies the shapes;
+ * these rules supply the colour. */
+
+.top { box-shadow: var(--shadow-2), 0 0 44px rgba(139, 92, 246, 0.22), inset 0 -2px 0 rgba(250, 204, 21, 0.35); }
+.top > strong,
+.home .hero h1,
+.login h1 {
+  background: var(--grad-brand-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.top > strong::before { filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.55)); }
+
+main .page-card {
+  background: linear-gradient(180deg, var(--ink-2), var(--ink-1)) !important;
+  border-color: rgba(139, 92, 246, 0.32);
+  box-shadow: var(--shadow-1), 0 0 36px rgba(139, 92, 246, 0.12);
+}
+
+main .page-card h2 { font-size: 1.4rem; letter-spacing: 0.02em; }
+
+/* Primary keys: the signature gradient with dark ink, as in the DESIGN_SYSTEM table. */
+.echo-hw__cap[data-variant="primary"] {
+  background: var(--grad-signature) !important;
+  color: var(--ink-3) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 0 var(--cap-edge-primary), 0 8px 26px rgba(139, 92, 246, 0.5), 0 0 22px rgba(250, 204, 21, 0.2);
+}
+
+/* Hero: violet and amber glow behind the title. */
+.home .hero {
+  background:
+    radial-gradient(420px 220px at 0% 0%, rgba(139, 92, 246, 0.45), transparent 70%),
+    radial-gradient(360px 200px at 100% 100%, rgba(250, 204, 21, 0.22), transparent 70%),
+    linear-gradient(120deg, rgba(37, 99, 235, 0.18), rgba(7, 6, 13, 0.6) 55%);
+  border: 1px solid rgba(250, 204, 21, 0.28);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45), 0 0 50px rgba(139, 92, 246, 0.3);
+}
+.home .hero .note { color: #d8d4f5; }
+.home .hero .eyebrow {
+  background: rgba(250, 204, 21, 0.1);
+  border-color: rgba(250, 204, 21, 0.45);
+}
+
+/* Stat cards (Echo Card): the violet plate from the brand, and the figure in the brand gradient. */
+.home .echo-card {
+  background: linear-gradient(180deg, #241c44, var(--ink-2)) !important;
+  border-color: rgba(139, 92, 246, 0.32);
+}
+.home .echo-card .echo-stat-tile__value {
+  background: var(--grad-stat-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* ---------- 10. Focus and motion ---------- */

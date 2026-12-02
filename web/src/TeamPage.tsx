@@ -8,6 +8,7 @@ import { HardwareButton } from './components/echo/hardware-button';
 import { Checkbox } from './components/echo/checkbox';
 import { Select } from './components/echo/select';
 import { Textarea } from './components/echo/textarea';
+import { Item } from './components/echo/item';
 
 const PERMISSION_HELP: Record<Permission, string> = {
   propose: 'May file proposals for invitations, takeovers and task dispatch.',
@@ -34,24 +35,18 @@ export function TeamPage({ overview, onChanged, onError }: Props) {
   return (
     <Panel className="page-card">
       <h2>{t('Roles')}</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>{t('Role')}</th>
-            <th>{t('Profile')}</th>
-            <th>{t('Permissions')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {overview.roles.map((r) => (
-            <tr key={r.id}>
-              <td>{r.name}</td>
-              <td>{r.profile}</td>
-              <td>{r.permissions.length > 0 ? r.permissions.join(', ') : t('none')}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ul className="list">
+        {overview.roles.map((r) => (
+          <li key={r.id}>
+            <Item
+              size="sm"
+              title={r.name}
+              description={r.profile}
+              trailing={<span className="note">{r.permissions.length > 0 ? r.permissions.join(', ') : t('none')}</span>}
+            />
+          </li>
+        ))}
+      </ul>
 
       <form
         className="stack"

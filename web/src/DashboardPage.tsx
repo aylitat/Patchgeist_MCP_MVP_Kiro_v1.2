@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
 import { useI18n } from './i18n';
+import { Empty } from './ui';
 import { Panel } from './components/echo/panel';
 import { Chip } from './ui';
 import type { EventItem, Handoff, Overview, Proposal } from './types';
 import { HardwareButton } from './components/echo/hardware-button';
+import { Meter } from './components/echo/meter';
+import { StatTile } from './components/echo/stat-tile';
+import { Card } from './components/echo/card';
 
 interface Props {
   overview: Overview;
@@ -103,43 +107,72 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
             {t('Agents: {agents} · People: {humans} · Issues: {total}', { agents, humans, total })}
           </p>
         </div>
-        <div className="hero-ring" style={{ ['--pct' as string]: `${doneShare}%` }} aria-label={t('{pct}% done', { pct: doneShare })}>
-          <span>{doneShare}%</span>
-          <small>{t('done')}</small>
+        <div className="hero-meter">
+          <Meter label={t('Issues done')} value={doneShare} />
         </div>
       </div>
 
       <div className="stat-grid">
-        <button className="stat" onClick={() => onNavigate('team')}>
-          <span className="stat-label">{t('Members')}</span>
-          <span className="stat-value">{overview.members.length}</span>
-          <span className="stat-sub">{t('{agents} agents · {humans} people', { agents, humans })}</span>
-        </button>
-        <button className="stat" onClick={() => onNavigate('issues')}>
-          <span className="stat-label">{t('Open work')}</span>
-          <span className="stat-value">{openWork}</span>
-          <span className="stat-sub">{t('{n} waiting for review', { n: counts['review'] ?? 0 })}</span>
-        </button>
-        <button className="stat stat-warm" onClick={() => onNavigate('approvals')}>
-          <span className="stat-label">{t('Awaiting approval')}</span>
-          <span className="stat-value">{pending.length}</span>
-          <span className="stat-sub">{approverId ? t('proposals for you to decide') : t('no approver on the team')}</span>
-        </button>
-        <button className="stat" onClick={() => onNavigate('activity')}>
-          <span className="stat-label">{t('Handoffs')}</span>
-          <span className="stat-value">{handoffs}</span>
-          <span className="stat-sub">{t('takeovers recorded')}</span>
-        </button>
-        <button className="stat" onClick={() => onNavigate('topics')}>
-          <span className="stat-label">{t('Topics')}</span>
-          <span className="stat-value">{overview.topics.length}</span>
-          <span className="stat-sub">{t('open discussions')}</span>
-        </button>
+        <Card
+          size="sm"
+          title={t('Members')}
+          footer={
+            <HardwareButton variant="neutral" size="md" fullWidth onClick={() => onNavigate('team')}>
+              {t('Open members')}
+            </HardwareButton>
+          }
+        >
+          <StatTile label={t('{agents} agents · {humans} people', { agents, humans })} value={overview.members.length} />
+        </Card>
+        <Card
+          size="sm"
+          title={t('Open work')}
+          footer={
+            <HardwareButton variant="neutral" size="md" fullWidth onClick={() => onNavigate('issues')}>
+              {t('Open issues')}
+            </HardwareButton>
+          }
+        >
+          <StatTile label={t('{n} waiting for review', { n: counts['review'] ?? 0 })} value={openWork} />
+        </Card>
+        <Card
+          size="sm"
+          title={t('Awaiting approval')}
+          footer={
+            <HardwareButton variant="primary" size="md" fullWidth onClick={() => onNavigate('approvals')}>
+              {t('Review approvals')}
+            </HardwareButton>
+          }
+        >
+          <StatTile label={approverId ? t('proposals for you to decide') : t('no approver on the team')} value={pending.length} />
+        </Card>
+        <Card
+          size="sm"
+          title={t('Handoffs')}
+          footer={
+            <HardwareButton variant="neutral" size="md" fullWidth onClick={() => onNavigate('activity')}>
+              {t('Open activity')}
+            </HardwareButton>
+          }
+        >
+          <StatTile label={t('takeovers recorded')} value={handoffs} />
+        </Card>
+        <Card
+          size="sm"
+          title={t('Topics')}
+          footer={
+            <HardwareButton variant="neutral" size="md" fullWidth onClick={() => onNavigate('topics')}>
+              {t('Open topics')}
+            </HardwareButton>
+          }
+        >
+          <StatTile label={t('open discussions')} value={overview.topics.length} />
+        </Card>
       </div>
 
       <h3>{t('Where the work is')}</h3>
       {total === 0 ? (
-        <p className="note">{t('No issues yet. Create one through an agent, or on the Issues page once a member exists.')}</p>
+        <Empty title={t('No issues yet.')} description={t('Create one through an agent, or on the Issues page once a member exists.')} />
       ) : (
         <>
           <div className="pipeline" role="img" aria-label={t('Issues by status')}>
@@ -162,7 +195,7 @@ export function DashboardPage({ overview, onNavigate, onError }: Props) {
       <div className="two-col">
         <div>
           <h3>{t('Recent activity')}</h3>
-          {events.length === 0 && <p className="note">{t('Nothing has happened yet.')}</p>}
+          {events.length === 0 && <Empty title={t('Nothing has happened yet.')} />}
           <ol className="feed">
             {events.map((e, i) => (
               <li key={e.id} style={{ animationDelay: `${i * 60}ms` }}>

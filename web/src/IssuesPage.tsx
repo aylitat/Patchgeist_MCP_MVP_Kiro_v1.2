@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import { useI18n } from './i18n';
+import { Empty } from './ui';
 import { Panel } from './components/echo/panel';
 import { LifecycleFlow } from './LifecycleFlow';
 import { Chip } from './ui';
@@ -8,6 +9,7 @@ import type { Issue, Message, Overview } from './types';
 import { Field } from './components/echo/field';
 import { HardwareButton } from './components/echo/hardware-button';
 import { Select } from './components/echo/select';
+import { Item } from './components/echo/item';
 
 interface Props {
   overview: Overview;
@@ -90,34 +92,19 @@ export function IssuesPage({ overview, onChanged, onError }: Props) {
             options={humans.map((h) => ({ value: h.actorId, label: h.displayName }))}
           />
         </label>
-        <table>
-          <thead>
-            <tr>
-              <th>{t('Title')}</th>
-              <th>{t('Status')}</th>
-              <th>{t('Owner')}</th>
-              <th>{t('Version')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {overview.issues.map((i) => (
-              <tr key={i.id} className={i.id === selectedId ? 'selected' : ''}>
-                <td>
-                  <HardwareButton variant="ghost" size="sm" onClick={() => setSelectedId(i.id)}>
-                    {i.title}
-                  </HardwareButton>
-                </td>
-                <td>
-                  <Chip value={i.status} />
-                </td>
-                <td>{memberName(i.ownerActorId)}</td>
-                <td>
-                  {i.version} / {t('owner')} {i.assignmentVersion}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="list">
+          {overview.issues.map((i) => (
+            <li key={i.id} className={i.id === selectedId ? 'is-selected' : undefined}>
+              <Item
+                size="sm"
+                title={i.title}
+                description={`${t('Owner')}: ${memberName(i.ownerActorId)} · ${t('Version')} ${i.version} / ${t('owner')} ${i.assignmentVersion}`}
+                trailing={<Chip value={i.status} />}
+                onClick={() => setSelectedId(i.id)}
+              />
+            </li>
+          ))}
+        </ul>
       </div>
 
       <div>
@@ -188,7 +175,7 @@ export function IssuesPage({ overview, onChanged, onError }: Props) {
             </div>
 
             <h3>{t('Thread')}</h3>
-            {detail.messages.items.length === 0 && <p className="note">{t('No messages yet.')}</p>}
+            {detail.messages.items.length === 0 && <Empty title={t('No messages yet.')} />}
             <ol className="thread">
               {detail.messages.items.map((m) => (
                 <li key={m.id}>

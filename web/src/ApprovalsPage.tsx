@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
 import { useI18n } from './i18n';
+import { Empty } from './ui';
 import { Panel } from './components/echo/panel';
 import { Chip } from './ui';
 import type { Overview, Proposal } from './types';
@@ -131,7 +132,7 @@ export function ApprovalsPage({ overview, onError }: Props) {
         </label>
       )}
 
-      {items.length === 0 && <p className="note">{t('No proposals.')}</p>}
+      {items.length === 0 && <Empty title={t('No proposals.')} />}
       {items.length > 0 && (
         <table>
           <thead>

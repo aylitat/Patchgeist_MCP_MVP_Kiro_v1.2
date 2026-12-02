@@ -1,5 +1,18 @@
 ﻿import { Badge, type BadgeVariant } from './components/echo/badge';
+import { EmptyState } from './components/echo/empty-state';
 import { useI18n } from './i18n';
+import ghostUrl from './assets/halloween/ghost.svg';
+
+/** An empty list: Echo's EmptyState with the ghost as its illustration. */
+export function Empty({ title, description }: { title: string; description?: string }) {
+  return (
+    <EmptyState
+      title={title}
+      description={description}
+      illustration={<img src={ghostUrl} alt="" width={56} height={62} />}
+    />
+  );
+}
 
 const STATUS_KEY: Record<string, string> = {
   open: 'open',
