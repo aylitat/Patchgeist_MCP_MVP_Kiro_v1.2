@@ -36,6 +36,9 @@ jobs:
           # Pages serves project sites under /<repository name>/.
           VITE_BASE: /${{ github.event.repository.name }}/
       - uses: actions/configure-pages@v5
+        with:
+          # Turns Pages on for this repository with the GitHub Actions source if it is not on yet.
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist-demo

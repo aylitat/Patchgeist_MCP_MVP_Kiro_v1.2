@@ -42,12 +42,14 @@ Pacific 2:00 pm on 2026-12-04 is 6:00 am on 2026-12-05 in Beijing (UTC+8).
 - Stage two scores five equally weighted criteria, each out of 10: potential impact, technological implementation, design, innovation, and presentation.
 - Technological implementation asks how thoroughly Kiro was used, and whether a variety of Kiro tools were used with impact. The write-up answers this directly, so every claim in it must match the repository.
 
-## 5. Decisions needed from you
+## 5. Decisions
 
-1. **Category.** Costume Contest fits the Halloween admin UI and the rule that asks for "a haunting user interface that's polished and unforgettable". Resurrection, Frankenstein and Skeleton Crew do not fit as well. Skeleton Crew would also need two application folders.
-2. **How judges test.** Options: (a) a hosted instance of the service with a judge token and written instructions, (b) the release package plus `TESTING_FOR_JUDGES.md`. Option (b) needs judges to run Node 24 locally. Option (a) needs a server you control.
-3. **Bonus prizes.** Optional ones that need extra work: a blog post that says it is written for Kiroween 2026, or a social post with `#KiroweenHackathon26` at the start. Neither is required.
-4. **Student or startup bonuses** apply only if they are true for you. Do not claim them otherwise.
+1. **Category: Costume Contest.** Decided. The admin UI is the haunting, polished interface the category asks for.
+2. **How judges test: they run the release package locally.** Decided. Judges use the release package and `TESTING_FOR_JUDGES.md`, and need Node 24. The public demo is a read-only preview only; it is not the testing instance.
+
+Remaining decision, optional:
+- **Bonus prizes** are optional: a blog post that says it is written for Kiroween 2026, or a social post with `#KiroweenHackathon26` at the start. Neither is required.
+- **Student or startup bonuses** apply only if they are true for you. Do not claim them otherwise.
 
 ## 6. Remaining work
 
@@ -59,8 +61,8 @@ Pacific 2:00 pm on 2026-12-04 is 6:00 am on 2026-12-05 in Beijing (UTC+8).
 | 4 | Confirm the Kiro hook appears in the Hooks panel. | You | Open |
 | 5 | Record the video following `VIDEO_BRIEF.md` and `VIDEO_RECORDING.md`. Upload to YouTube as public. | You | Open |
 | 6 | Re-read the write-up. Keep only claims that are true of the repository. | Both | Open |
-| 7 | Choose the category (section 5). | You | Open |
-| 8 | Decide how judges reach a working instance (section 5). | You | Open |
+| 7 | Category: Costume Contest (decided). Put it in the Devpost form. | You | Done in plan |
+| 8 | Judges run the release package locally (decided). Confirm the Devpost "testing" field says so. | You | Open |
 | 9 | Check the GitHub About section shows the MIT license. | You | Open |
 | 10 | Fill the Devpost form: title, description, category, video URL, repository URL, demo URL, testing instructions. | You | Open |
 | 11 | Optional bonus material (blog, social post). | You | Optional |

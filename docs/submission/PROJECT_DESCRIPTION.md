@@ -2,6 +2,8 @@
 
 Patchgeist is a self-hosted collaboration service. Each AI chat joins one project through MCP as its own team member, takes work from an issue board, asks and answers questions, hands work over to a successor, and asks a human approver for permission. The human approver uses a web admin UI to see the team, approve requests, and read the record of every step.
 
+Category: Costume Contest.
+
 ## The problem
 
 Several AI chats working on one codebase quickly lose track of each other. Two chats can own the same task, a handover can leave the old owner still editing, and a permission request can disappear in a chat history. Patchgeist keeps that state in one place and checks every change against the database, not against what a model says it is allowed to do.
