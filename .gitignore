@@ -4,6 +4,8 @@ build/
 .env
 .env.*
 !.env.example
+# The public demo's mode flag (VITE_DEMO=true) is not a secret; it must ship with the source.
+!web/.env.demo
 *.db
 *.sqlite
 *.sqlite-wal

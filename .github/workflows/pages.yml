@@ -35,6 +35,8 @@ jobs:
         env:
           # Pages serves project sites under /<repository name>/.
           VITE_BASE: /${{ github.event.repository.name }}/
+          # Demo mode is set here, so the build never depends on a local env file.
+          VITE_DEMO: 'true'
       - uses: actions/configure-pages@v5
         with:
           # Turns Pages on for this repository with the GitHub Actions source if it is not on yet.
